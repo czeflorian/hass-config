@@ -1,4 +1,8 @@
-# ---- BILRESA Bedroom scroll wheel (via ha-ikea-bilresa HACS integration) ----
+# ---- BILRESA Bedroom scroll wheels (via ha-ikea-bilresa HACS integration) ---
+# Two identical wheels, one per nightstand: "BILRESA Bedroom Hanni" and
+# "BILRESA Bedroom Flo". Both drive the same bedroom lights, so each
+# automation below simply triggers on either wheel's channel-1 event entity.
+#
 # Home Assistant's built-in Matter integration only reports one batched
 # multi_press_N event after you stop scrolling, so real scrolling (N>1) felt
 # laggy/dead. The community `Vituhlos/ha-ikea-bilresa` custom integration
@@ -20,10 +24,9 @@
 # every event because the entity's underlying state (a timestamp) always
 # changes.
 #
-# Note: entity_id below keeps its original "living_room" prefix from when
-# the device was first set up under the wrong area in this integration — the
-# device itself has since been reassigned to the bedroom area, but renaming
-# would change the entity_id and break this file, so it's left as-is.
+# Note: each wheel shows up as two HA devices with the same name — the core
+# Matter device (button_N / battery entities, unused here) and the
+# ha-ikea-bilresa device (channel_N entities, used below).
 #
 # Even with the trigger fixed, the wheel's firmware itself has a built-in
 # ~500ms-1s anti-flood delay between notch batches (documented by the
@@ -31,12 +34,14 @@
 # analog-continuous, and that residual delay can't be removed in software.
 
 - id: bilresa_bedroom_press_single
-  alias: "BILRESA Bedroom — center press single → toggle bedroom lights"
+  alias: "BILRESA Bedroom (Hanni + Flo) — center press single → toggle bedroom lights"
   description: ""
   mode: single
   triggers:
     - trigger: state
-      entity_id: event.living_room_bilresa_living_room_channel_1
+      entity_id:
+        - event.bedroom_bilresa_bedroom_hanni_channel_1
+        - event.bedroom_bilresa_bedroom_flo_channel_1
   conditions:
     - condition: template
       value_template: "{{ trigger.to_state.attributes.event_type == 'press' }}"
@@ -46,12 +51,14 @@
         entity_id: light.bedroom_lights
 
 - id: bilresa_bedroom_press_double
-  alias: "BILRESA Bedroom — center press double → toggle ambience"
+  alias: "BILRESA Bedroom (Hanni + Flo) — center press double → toggle ambience"
   description: ""
   mode: single
   triggers:
     - trigger: state
-      entity_id: event.living_room_bilresa_living_room_channel_1
+      entity_id:
+        - event.bedroom_bilresa_bedroom_hanni_channel_1
+        - event.bedroom_bilresa_bedroom_flo_channel_1
   conditions:
     - condition: template
       value_template: "{{ trigger.to_state.attributes.event_type == 'double_press' }}"
@@ -61,12 +68,14 @@
         entity_id: light.ambient_light_bed
 
 - id: bilresa_bedroom_press_hold
-  alias: "BILRESA Bedroom — center press held → toggle bedroom lights + ambience together"
+  alias: "BILRESA Bedroom (Hanni + Flo) — center press held → toggle bedroom lights + ambience together"
   description: ""
   mode: single
   triggers:
     - trigger: state
-      entity_id: event.living_room_bilresa_living_room_channel_1
+      entity_id:
+        - event.bedroom_bilresa_bedroom_hanni_channel_1
+        - event.bedroom_bilresa_bedroom_flo_channel_1
   conditions:
     - condition: template
       value_template: "{{ trigger.to_state.attributes.event_type == 'hold' }}"
@@ -95,13 +104,15 @@
               - light.ambient_light_bed
 
 - id: bilresa_bedroom_scroll_up
-  alias: "BILRESA Bedroom — scroll up → brighten active bedroom lights"
+  alias: "BILRESA Bedroom (Hanni + Flo) — scroll up → brighten active bedroom lights"
   description: ""
   mode: parallel
   max: 20
   triggers:
     - trigger: state
-      entity_id: event.living_room_bilresa_living_room_channel_1
+      entity_id:
+        - event.bedroom_bilresa_bedroom_hanni_channel_1
+        - event.bedroom_bilresa_bedroom_flo_channel_1
   conditions:
     - condition: template
       value_template: "{{ trigger.to_state.attributes.event_type == 'rotate_up' }}"
@@ -118,13 +129,15 @@
         transition: 1
 
 - id: bilresa_bedroom_scroll_down
-  alias: "BILRESA Bedroom — scroll down → dim active bedroom lights"
+  alias: "BILRESA Bedroom (Hanni + Flo) — scroll down → dim active bedroom lights"
   description: ""
   mode: parallel
   max: 20
   triggers:
     - trigger: state
-      entity_id: event.living_room_bilresa_living_room_channel_1
+      entity_id:
+        - event.bedroom_bilresa_bedroom_hanni_channel_1
+        - event.bedroom_bilresa_bedroom_flo_channel_1
   conditions:
     - condition: template
       value_template: "{{ trigger.to_state.attributes.event_type == 'rotate_down' }}"

@@ -5,6 +5,15 @@
 #  (standby, ready), device_state_running, device_state_paused,
 #  device_state_time_delay_active. Keep-alive automation:
 #  automations/washing_machine.yaml.
+#
+#  Control notes (HomeWhiz 0.5.30 source):
+#  - select.waschemasche_state is the start/pause control. Selecting
+#    device_state_running starts or resumes, device_state_paused pauses.
+#    The select doesn't check whether a transition is allowed, so the
+#    dashboard only offers buttons that make sense for the current state.
+#  - The washer can't be switched ON remotely: remote control only becomes
+#    active after it's switched on at the machine. That's why there's no
+#    power switch entity.
 # =============================================================================
 
 template:
@@ -27,15 +36,17 @@ template:
         attributes:
           text: >
             {% set s = states('sensor.waschemasche_state') %}
-            {% set prog = states('sensor.waschemasche_programme')
-                 | replace('program_', '') | replace('_', ' ') | capitalize %}
+            {% set prog = state_translated('sensor.waschemasche_programme') %}
+            {% set phase = state_translated('sensor.waschemasche_sub_state') %}
             {% if not has_value('sensor.waschemasche_state') %} Offline
             {% elif s == 'device_state_running' %}
-              Running — {{ prog }} — {{ states('sensor.waschemasche_remaining') }} min left
-            {% elif s == 'device_state_paused' %} Paused — {{ prog }}
-            {% elif s == 'device_state_time_delay_active' %} Delayed start — {{ prog }}
-            {% elif s == 'device_state_on' %} Ready
-            {% else %} Off
+              {{ prog }} · {{ phase }} · {{ states('sensor.waschemasche_remaining') }} min left
+            {% elif s == 'device_state_paused' %} Paused · {{ prog }}
+            {% elif s == 'device_state_time_delay_active' %}
+              Delayed start · {{ prog }} · starts {{ as_timestamp(states('sensor.waschemasche_delay_start_time'), 0) | timestamp_custom('%H:%M') }}
+            {% elif s == 'device_state_on' %}
+              Ready · {{ prog }} · {{ states('sensor.waschemasche_duration') }} min
+            {% else %} Off — switch on at the machine
             {% endif %}
 
       - name: "Washing Machine Door Status"

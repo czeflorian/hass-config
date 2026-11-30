@@ -1,5 +1,9 @@
 # =============================================================================
-#  Laundry dashboard — washing machine status and controls
+#  Laundry dashboard — washing machine (HomeWhiz)
+#
+#  Cards appear or disappear with the machine state, so only actions that make
+#  sense right now are offered. Entity behaviour is documented in
+#  packages/washing_machine.yaml.
 # =============================================================================
 
 decluttering_templates: !include ../home/decluttering_templates.yaml
@@ -19,6 +23,7 @@ views:
           - type: heading
             heading: Status
 
+          # One line: programme · phase · time left / ready / off
           - type: custom:decluttering-card
             template: status_text_tile
             grid_options: {columns: full}
@@ -26,18 +31,68 @@ views:
               - status_entity: sensor.washing_machine_status
               - name: Washing machine
 
+          # ---- Warnings (only when active) ----
           - type: tile
-            entity: sensor.waschemasche_programme
-            name: Programme
-            icon: mdi:tshirt-crew
+            entity: binary_sensor.waschemasche_remote_control
+            name: Remote control off — enable it on the machine
+            icon: mdi:remote-off
+            color: orange
+            hide_state: true
+            grid_options: {columns: full}
+            visibility:
+              - condition: state
+                entity: binary_sensor.waschemasche_remote_control
+                state: "off"
+              - condition: state
+                entity: sensor.waschemasche_state
+                state_not: [device_state_off, unavailable, unknown]
+          - type: tile
+            entity: binary_sensor.waschemasche_no_water
+            name: No water
+            icon: mdi:water-off
+            color: red
+            hide_state: true
+            visibility:
+              - condition: state
+                entity: binary_sensor.waschemasche_no_water
+                state: "on"
+          - type: tile
+            entity: binary_sensor.waschemasche_safety
+            name: Safety warning
+            icon: mdi:alert
+            color: red
+            hide_state: true
+            visibility:
+              - condition: state
+                entity: binary_sensor.waschemasche_safety
+                state: "on"
+
+          # ---- While a programme runs / is paused / waits for delayed start ----
           - type: tile
             entity: sensor.waschemasche_remaining
             name: Remaining
             icon: mdi:timer-outline
+            visibility: &cycle_active
+              - condition: state
+                entity: sensor.waschemasche_state
+                state: [device_state_running, device_state_paused, device_state_time_delay_active]
           - type: tile
             entity: sensor.waschemasche_programme_end_time
             name: Ends at
             icon: mdi:clock-end
+            state_content: state
+            visibility: *cycle_active
+
+          # ---- While ready: how long the selected programme takes ----
+          - type: tile
+            entity: sensor.waschemasche_duration
+            name: Duration
+            icon: mdi:timer-outline
+            visibility:
+              - condition: state
+                entity: sensor.waschemasche_state
+                state: device_state_on
+
           - type: custom:decluttering-card
             template: status_tile
             grid_options: {columns: 6}
@@ -46,14 +101,6 @@ views:
               - status_entity: sensor.washing_machine_door_status
               - name: Door
               - icon: mdi:door
-          - type: tile
-            entity: sensor.waschemasche_temperature
-            name: Temperature
-            icon: mdi:thermometer-water
-          - type: tile
-            entity: sensor.waschemasche_spin
-            name: Spin
-            icon: mdi:rotate-3d-variant
 
       # ---- Controls -----------------------------------------------------------
       - type: grid
@@ -62,21 +109,84 @@ views:
           - type: heading
             heading: Controls
 
-          # Power on/off via the state select (no dedicated power switch)
+          # Start / pause / power off through the state select. Each button
+          # only shows when that transition makes sense. The washer can't be
+          # switched on remotely.
           - type: tile
             entity: select.waschemasche_state
-            name: Power
+            name: Start
+            icon: mdi:play
+            color: green
+            hide_state: true
+            tap_action:
+              action: perform-action
+              perform_action: select.select_option
+              target: {entity_id: select.waschemasche_state}
+              data: {option: device_state_running}
+              confirmation:
+                text: Start the washing programme?
+            visibility:
+              - condition: state
+                entity: select.waschemasche_state
+                state: device_state_on
+          - type: tile
+            entity: select.waschemasche_state
+            name: Resume
+            icon: mdi:play
+            color: green
+            hide_state: true
+            tap_action:
+              action: perform-action
+              perform_action: select.select_option
+              target: {entity_id: select.waschemasche_state}
+              data: {option: device_state_running}
+            visibility:
+              - condition: state
+                entity: select.waschemasche_state
+                state: device_state_paused
+          - type: tile
+            entity: select.waschemasche_state
+            name: Pause
+            icon: mdi:pause
+            color: amber
+            hide_state: true
+            tap_action:
+              action: perform-action
+              perform_action: select.select_option
+              target: {entity_id: select.waschemasche_state}
+              data: {option: device_state_paused}
+            visibility:
+              - condition: state
+                entity: select.waschemasche_state
+                state: device_state_running
+          - type: tile
+            entity: select.waschemasche_state
+            name: Power off
             icon: mdi:power
-            features: &select
-              - type: select-options
+            hide_state: true
+            tap_action:
+              action: perform-action
+              perform_action: select.select_option
+              target: {entity_id: select.waschemasche_state}
+              data: {option: device_state_off}
+              confirmation:
+                text: Switch the washing machine off?
+            visibility:
+              - condition: state
+                entity: select.waschemasche_state
+                state: [device_state_on, device_state_paused]
+
+          # Programme settings — dropdowns
           - type: tile
             entity: select.waschemasche_programme
             name: Programme
             icon: mdi:washing-machine
-            features: *select
+            grid_options: {columns: full}
+            features: &select
+              - type: select-options
           - type: tile
             entity: select.waschemasche_temperature
-            name: Temp
+            name: Temperature
             icon: mdi:thermometer-water
             features: *select
           - type: tile
@@ -94,9 +204,46 @@ views:
             name: Drying
             icon: mdi:tumble-dryer
             features: *select
+
+          # Delayed start: tap to enter minutes (0 = start immediately)
+          - type: tile
+            entity: number.bathroom_waschemasche_start_delay
+            name: Start delay
+            icon: mdi:timer-sand
+            grid_options: {columns: full}
+
+          # Options — tap to toggle
+          - type: heading
+            heading: Options
+            heading_style: subtitle
+          - type: tile
+            entity: switch.waschemasche_prewash
+            name: Prewash
+            icon: mdi:water-sync
+            tap_action: &toggle
+              action: toggle
           - type: tile
             entity: switch.waschemasche_extra_rinse
             name: Extra rinse
             icon: mdi:water-plus
-            tap_action:
-              action: toggle
+            tap_action: *toggle
+          - type: tile
+            entity: switch.waschemasche_steam
+            name: Steam
+            icon: mdi:weather-fog
+            tap_action: *toggle
+          - type: tile
+            entity: switch.waschemasche_night_mode
+            name: Night mode
+            icon: mdi:weather-night
+            tap_action: *toggle
+          - type: tile
+            entity: switch.waschemasche_anti_crease
+            name: Anti-crease
+            icon: mdi:iron-outline
+            tap_action: *toggle
+          - type: tile
+            entity: switch.waschemasche_soaking
+            name: Soaking
+            icon: mdi:cup-water
+            tap_action: *toggle

@@ -37,12 +37,14 @@ status_tile:
 # ---- status_text_tile -------------------------------------------------------
 # Tile for a status sensor itself: shows its `text` attribute, coloured by its
 # state. Optional tap action (e.g. run a script).
-#   variables: status_entity, name, [icon], [tap_action], [perform_action]
+#   variables: status_entity, name, [icon], [tap_action], [perform_action],
+#              [url_path]  (tap_action: url)
 status_text_tile:
   default:
     - icon: ""
     - tap_action: more-info
     - perform_action: ""
+    - url_path: ""
   card:
     type: tile
     entity: "[[status_entity]]"
@@ -52,6 +54,7 @@ status_text_tile:
     tap_action:
       action: "[[tap_action]]"
       perform_action: "[[perform_action]]"
+      url_path: "[[url_path]]"
     card_mod:
       style: |
         ha-card {

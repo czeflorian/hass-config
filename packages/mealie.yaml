@@ -1,0 +1,62 @@
+# =============================================================================
+#  Mealie (built-in integration) — tonight's dinner + random-dinner script
+#
+#  Mealie config entry id: 01M8PPFEGJWPVD84K3V4YKQJMF. If the integration is
+#  ever removed and re-added, update it here (Settings → Devices & services →
+#  Mealie → ⋮ → copy entry ID).
+#  The shopping list needs no YAML: it is todo.mealie_shop.
+# =============================================================================
+
+template:
+  # Refreshes every 30 min, at startup and whenever the dinner calendar
+  # changes. Uses the meal-plan service because the calendar doesn't carry the
+  # recipe slug (needed for the link).
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: time_pattern
+        minutes: /30
+      - trigger: state
+        entity_id: calendar.mealie_dinner
+      - trigger: event
+        event_type: mealie_tonight_refresh
+    actions:
+      - action: mealie.get_mealplan
+        data:
+          config_entry_id: 01M8PPFEGJWPVD84K3V4YKQJMF
+          start_date: "{{ now().date() }}"
+          end_date: "{{ now().date() }}"
+        response_variable: plan
+    sensor:
+      - name: "Dinner Tonight"
+        unique_id: mealie_tonight_dinner
+        icon: mdi:silverware-fork-knife
+        # Status vocabulary: active = something planned, idle = nothing yet
+        state: >
+          {{ 'active' if plan.mealplan | selectattr('entry_type', 'eq', 'dinner') | list
+             else 'idle' }}
+        attributes:
+          text: >
+            {% set d = plan.mealplan | selectattr('entry_type', 'eq', 'dinner') | list %}
+            {% if d %}
+              {{ d | map(attribute='recipe') | reject('none') | map(attribute='name') | list
+                 | join(' + ') or d[0].title }}
+            {% else %} Nothing planned yet
+            {% endif %}
+          url: >
+            {% set d = plan.mealplan | selectattr('entry_type', 'eq', 'dinner')
+                 | map(attribute='recipe') | reject('none') | list %}
+            {{ 'https://recipes.homeserver.lan/g/home/r/' ~ d[0].slug if d
+               else 'https://recipes.homeserver.lan/household/mealplan/planner/view' }}
+
+script:
+  mealie_random_dinner:
+    alias: Pick a random dinner for tonight
+    icon: mdi:dice-5
+    sequence:
+      - action: mealie.set_random_mealplan
+        data:
+          config_entry_id: 01M8PPFEGJWPVD84K3V4YKQJMF
+          date: "{{ now().date() }}"
+          entry_type: dinner
+      - event: mealie_tonight_refresh

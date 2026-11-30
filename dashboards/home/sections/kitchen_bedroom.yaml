@@ -20,6 +20,38 @@ cards:
     features:
       - type: light-brightness
 
+  # ---- Tonight's dinner (Mealie) ----
+  - type: custom:decluttering-card
+    template: status_text_tile
+    grid_options: {columns: full}
+    variables:
+      - status_entity: sensor.dinner_tonight
+      - name: Tonight
+      - icon: mdi:silverware-fork-knife
+      - tap_action: url
+      - url_path: https://recipes.homeserver.lan/household/mealplan/planner/view
+  - type: tile
+    entity: script.mealie_random_dinner
+    name: Nothing planned — pick something
+    icon: mdi:dice-5
+    hide_state: true
+    grid_options: {columns: full}
+    tap_action:
+      action: perform-action
+      perform_action: script.mealie_random_dinner
+      confirmation:
+        text: Put a random recipe on tonight's meal plan?
+    visibility:
+      - condition: state
+        entity: sensor.dinner_tonight
+        state: idle
+
+  # ---- Shopping list (Mealie) ----
+  - type: todo-list
+    entity: todo.mealie_shop
+    title: Shopping list
+    hide_completed: true
+
   # ---- Bedroom (group only) ----
   - type: heading
     heading: Bedroom

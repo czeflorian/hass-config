@@ -58,8 +58,8 @@
   triggers:
     - trigger: state
       entity_id:
-        - binary_sensor.mealie_up
-        - binary_sensor.audiobookshelf_up
+        - binary_sensor.mealie_online
+        - binary_sensor.audiobookshelf_online
         - binary_sensor.router_reachable
         - binary_sensor.internet_reachable
       to: ["off", "unavailable"]
@@ -67,8 +67,8 @@
       id: down
     - trigger: state
       entity_id:
-        - binary_sensor.mealie_up
-        - binary_sensor.audiobookshelf_up
+        - binary_sensor.mealie_online
+        - binary_sensor.audiobookshelf_online
         - binary_sensor.router_reachable
         - binary_sensor.internet_reachable
       from: ["off", "unavailable"]
@@ -90,12 +90,12 @@
            or (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() >= 300 }}
   actions:
     - variables:
-        name: "{{ state_attr(trigger.entity_id, 'friendly_name') | replace(' up', '') | replace(' reachable', '') }}"
+        name: "{{ state_attr(trigger.entity_id, 'friendly_name') | replace(' up', '') | replace(' online', '') | replace(' reachable', '') }}"
     - action: notify.mobile_app_florians_iphone
       data:
         title: "{{ ('⚠️ ' ~ name ~ ' is down') if trigger.id == 'down' else ('✅ ' ~ name ~ ' is back') }}"
         message: >
-          {{ 'No answer for 5 minutes.' if trigger.id == 'down' else 'Answering again.' }}
+          {{ 'Not answering for several minutes.' if trigger.id == 'down' else 'Answering again.' }}
         data:
           tag: "service-{{ trigger.entity_id }}"
           push:

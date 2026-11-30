@@ -51,7 +51,7 @@ views:
             grid_options: {columns: 8}
             variables:
               - entity: sensor.mealie_uptime_7d
-              - up_entity: binary_sensor.mealie_up
+              - up_entity: binary_sensor.mealie_online
               - name: Mealie
               - icon: mdi:chef-hat
               - url: https://recipes.homeserver.lan
@@ -60,7 +60,7 @@ views:
             grid_options: {columns: 8}
             variables:
               - entity: sensor.audiobookshelf_uptime_7d
-              - up_entity: binary_sensor.audiobookshelf_up
+              - up_entity: binary_sensor.audiobookshelf_online
               - name: Audiobookshelf
               - icon: mdi:headphones
               - url: https://audiobooks.homeserver.lan
@@ -250,7 +250,7 @@ views:
             heading: Mealie
             tap_action: {action: url, url_path: "https://recipes.homeserver.lan"}
           - type: tile
-            entity: binary_sensor.mealie_up
+            entity: binary_sensor.mealie_online
             name: Status
             icon: mdi:chef-hat
           - type: tile
@@ -273,7 +273,7 @@ views:
             heading: Audiobookshelf
             tap_action: {action: url, url_path: "https://audiobooks.homeserver.lan"}
           - type: tile
-            entity: binary_sensor.audiobookshelf_up
+            entity: binary_sensor.audiobookshelf_online
             name: Status
             icon: mdi:headphones
           - type: tile
@@ -286,7 +286,7 @@ views:
             grid_options: {columns: full}
             tap_action:
               action: more-info
-              entity: binary_sensor.audiobookshelf_up
+              entity: binary_sensor.audiobookshelf_online
 
       # ---- Network ------------------------------------------------------------
       - type: grid

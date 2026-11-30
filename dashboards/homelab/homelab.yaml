@@ -144,7 +144,7 @@ views:
                 show_state: true
                 show_icon: true
               - type: entity
-                entity: update.truenas
+                entity: update.truenas_ce
                 show_state: true
                 show_icon: true
           - type: tile

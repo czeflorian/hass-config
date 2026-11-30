@@ -48,8 +48,9 @@ rest:
         value_template: "{{ value_json.serverVersion | default(none) }}"
 
 # ---- Uptime over the last 7 days (History Stats, % of time "up") -----------
-# Computed from the recorder, so it only covers time since each check exists
-# and is capped by recorder retention (default 10 days ≥ 7). The tap action on
+# Computed from the recorder (retention default 10 days ≥ 7). Until 7 days
+# after monitoring began (2026-11-30 18:30), the window starts at that moment
+# instead — otherwise the time before the checks existed counts as "down". The tap action on
 # the dashboard opens the matching *_up / *_reachable entity's history.
 sensor:
   - platform: history_stats
@@ -58,7 +59,7 @@ sensor:
     entity_id: binary_sensor.truenas_up
     state: "on"
     type: ratio
-    start: "{{ now() - timedelta(days=7) }}"
+    start: "{{ [now() - timedelta(days=7), '2026-11-30T18:30:00+01:00' | as_datetime] | max }}"
     end: "{{ now() }}"
   - platform: history_stats
     name: "Mealie uptime 7d"
@@ -66,7 +67,7 @@ sensor:
     entity_id: binary_sensor.mealie_up
     state: "on"
     type: ratio
-    start: "{{ now() - timedelta(days=7) }}"
+    start: "{{ [now() - timedelta(days=7), '2026-11-30T18:30:00+01:00' | as_datetime] | max }}"
     end: "{{ now() }}"
   - platform: history_stats
     name: "Audiobookshelf uptime 7d"
@@ -74,7 +75,7 @@ sensor:
     entity_id: binary_sensor.audiobookshelf_up
     state: "on"
     type: ratio
-    start: "{{ now() - timedelta(days=7) }}"
+    start: "{{ [now() - timedelta(days=7), '2026-11-30T18:30:00+01:00' | as_datetime] | max }}"
     end: "{{ now() }}"
   - platform: history_stats
     name: "Router uptime 7d"
@@ -82,7 +83,7 @@ sensor:
     entity_id: binary_sensor.router_reachable
     state: "on"
     type: ratio
-    start: "{{ now() - timedelta(days=7) }}"
+    start: "{{ [now() - timedelta(days=7), '2026-11-30T18:30:00+01:00' | as_datetime] | max }}"
     end: "{{ now() }}"
   - platform: history_stats
     name: "Internet uptime 7d"
@@ -90,7 +91,7 @@ sensor:
     entity_id: binary_sensor.internet_reachable
     state: "on"
     type: ratio
-    start: "{{ now() - timedelta(days=7) }}"
+    start: "{{ [now() - timedelta(days=7), '2026-11-30T18:30:00+01:00' | as_datetime] | max }}"
     end: "{{ now() }}"
 
 template:

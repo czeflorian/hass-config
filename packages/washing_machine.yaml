@@ -25,6 +25,7 @@ template:
           {% if not has_value('sensor.waschemasche_state') %} unavailable
           {% elif s == 'device_state_running' %} active
           {% elif s in ['device_state_paused', 'device_state_time_delay_active'] %} moderate
+          {% elif is_state('sensor.waschemasche_sub_state', 'washer_substate_remove_laundry') %} good
           {% else %} idle
           {% endif %}
         icon: >
@@ -32,7 +33,9 @@ template:
               'device_state_paused': 'mdi:pause-circle',
               'device_state_time_delay_active': 'mdi:timer-sand',
               'device_state_on': 'mdi:washing-machine'}
-             .get(states('sensor.waschemasche_state'), 'mdi:washing-machine-off') }}
+             .get(states('sensor.waschemasche_state'), 'mdi:washing-machine-off')
+             if not is_state('sensor.waschemasche_sub_state', 'washer_substate_remove_laundry')
+             else 'mdi:check-circle' }}
         attributes:
           text: >
             {% set s = states('sensor.waschemasche_state') %}
@@ -44,15 +47,14 @@ template:
             {% elif s == 'device_state_paused' %} Paused · {{ prog }}
             {% elif s == 'device_state_time_delay_active' %}
               Delayed start · {{ prog }} · starts {{ as_timestamp(states('sensor.waschemasche_delay_start_time'), 0) | timestamp_custom('%H:%M') }}
+            {% elif is_state('sensor.waschemasche_sub_state', 'washer_substate_remove_laundry') %}
+              Done — please unload · {{ prog }}
             {% elif s == 'device_state_on' %}
               Ready · {{ prog }} · {{ states('sensor.waschemasche_duration') }} min
             {% else %} Off — switch on at the machine
             {% endif %}
 
-      - name: "Washing Machine Door Status"
-        unique_id: washing_machine_door_status
-        state: >
-          {% if not has_value('binary_sensor.waschemasche_door_is_open') %} unavailable
-          {% elif is_state('binary_sensor.waschemasche_door_is_open', 'on') %} moderate
-          {% else %} good
-          {% endif %}
+# binary_sensor.waschemasche_door_is_open is NOT a door contact: it is the
+# machine's "door is open" warning, raised only when a start is attempted with
+# the door open (it never turned on across dozens of cycles). It is shown as a
+# problem sensor ("Door open warning") and appears on the dashboard only when on.

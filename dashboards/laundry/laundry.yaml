@@ -57,6 +57,16 @@ views:
                 entity: binary_sensor.waschemasche_no_water
                 state: "on"
           - type: tile
+            entity: binary_sensor.waschemasche_door_is_open
+            name: Door open — close it to start
+            icon: mdi:door-open
+            color: orange
+            hide_state: true
+            visibility:
+              - condition: state
+                entity: binary_sensor.waschemasche_door_is_open
+                state: "on"
+          - type: tile
             entity: binary_sensor.waschemasche_safety
             name: Safety warning
             icon: mdi:alert
@@ -92,15 +102,6 @@ views:
               - condition: state
                 entity: sensor.waschemasche_state
                 state: device_state_on
-
-          - type: custom:decluttering-card
-            template: status_tile
-            grid_options: {columns: 6}
-            variables:
-              - entity: binary_sensor.waschemasche_door_is_open
-              - status_entity: sensor.washing_machine_door_status
-              - name: Door
-              - icon: mdi:door
 
       # ---- Controls -----------------------------------------------------------
       - type: grid

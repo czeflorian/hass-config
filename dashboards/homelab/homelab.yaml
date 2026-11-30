@@ -1,0 +1,192 @@
+# =============================================================================
+#  Homelab dashboard — NAS health, storage, disks, snapshots, service links
+#  Sensors: packages/homelab.yaml · Alerts: automations/homelab.yaml
+# =============================================================================
+
+decluttering_templates: !include ../home/decluttering_templates.yaml
+
+title: Homelab
+views:
+  - title: Homelab
+    path: homelab
+    icon: mdi:server-network
+    type: sections
+    max_columns: 2
+    sections:
+
+      # ---- NAS at a glance (full width = 24 grid columns) ---------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: NAS
+            badges:
+              - type: entity
+                entity: sensor.truenas_uptime
+                show_state: true
+                show_icon: true
+              - type: entity
+                entity: update.truenas
+                show_state: true
+                show_icon: true
+
+          - type: custom:decluttering-card
+            template: status_text_tile
+            grid_options: {columns: full}
+            variables:
+              - status_entity: sensor.nas_status
+              - name: TrueNAS
+              - icon: mdi:nas
+
+          - type: custom:decluttering-card
+            template: status_tile
+            grid_options: {columns: 8}
+            variables:
+              - entity: sensor.truenas_pools_tank_usage
+              - status_entity: sensor.nas_pool_status
+              - name: Pool tank used
+              - icon: mdi:database
+          - type: tile
+            entity: sensor.truenas_pools_tank_free
+            name: Free
+            icon: mdi:database-arrow-down
+            grid_options: {columns: 8}
+          - type: tile
+            entity: sensor.truenas_alerts
+            name: TrueNAS alerts
+            icon: mdi:bell-alert-outline
+            grid_options: {columns: 8}
+
+          - type: tile
+            entity: sensor.truenas_cpu_usage
+            name: CPU
+            icon: mdi:cpu-64-bit
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.truenas_memory_usage
+            name: Memory
+            icon: mdi:memory
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.truenas_temperature
+            name: System temp
+            icon: mdi:thermometer
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.truenas_network_enp2s0_rx
+            name: Network in
+            icon: mdi:download-network
+            grid_options: {columns: 6}
+
+      # ---- Disks + pools ------------------------------------------------------
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Disks
+          - type: custom:decluttering-card
+            template: status_tile
+            grid_options: {columns: 6}
+            variables:
+              - entity: sensor.truenas_disks_sda
+              - status_entity: sensor.nas_disk_temperature_status
+              - name: sda (HDD)
+              - icon: mdi:harddisk
+          - type: custom:decluttering-card
+            template: status_tile
+            grid_options: {columns: 6}
+            variables:
+              - entity: sensor.truenas_disks_sdb
+              - status_entity: sensor.nas_disk_temperature_status
+              - name: sdb (HDD)
+              - icon: mdi:harddisk
+          - type: tile
+            entity: sensor.truenas_disks_nvme0n1
+            name: nvme0 (boot)
+            icon: mdi:expansion-card
+          - type: tile
+            entity: sensor.truenas_pools_boot_pool_usage
+            name: Boot pool used
+            icon: mdi:database-cog
+
+          - type: heading
+            heading: Scrubs
+            heading_style: subtitle
+          - type: tile
+            entity: sensor.truenas_pools_tank_scrub_finished
+            name: tank — last scrub
+            icon: mdi:broom
+          - type: tile
+            entity: sensor.truenas_pools_boot_pool_scrub_finished
+            name: boot — last scrub
+            icon: mdi:broom
+
+      # ---- Snapshot tasks -----------------------------------------------------
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Snapshots
+          - type: tile
+            entity: sensor.truenas_snapshot_tasks_tank_flo_documents_daily
+            name: flo/documents
+            icon: mdi:camera-timer
+          - type: tile
+            entity: sensor.truenas_snapshot_tasks_tank_flo_projects_daily
+            name: flo/projects
+            icon: mdi:camera-timer
+          - type: tile
+            entity: sensor.truenas_snapshot_tasks_tank_flo_media
+            name: flo/media
+            icon: mdi:camera-timer
+          - type: tile
+            entity: sensor.truenas_snapshot_tasks_tank_flo_derivatives_daily
+            name: flo/derivatives
+            icon: mdi:camera-timer
+          - type: tile
+            entity: sensor.truenas_snapshot_tasks_tank_flo_roms
+            name: flo/roms
+            icon: mdi:camera-timer
+          - type: tile
+            entity: sensor.truenas_snapshot_tasks_tank_hanni
+            name: hanni
+            icon: mdi:camera-timer
+
+      # ---- Services (links) ---------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Services
+          - type: button
+            name: TrueNAS
+            icon: mdi:nas
+            show_state: false
+            grid_options: {columns: 6, rows: 2}
+            tap_action:
+              action: url
+              url_path: https://truenas.lan
+          - type: button
+            name: Mealie
+            icon: mdi:chef-hat
+            show_state: false
+            grid_options: {columns: 6, rows: 2}
+            tap_action:
+              action: url
+              url_path: https://recipes.homeserver.lan
+          - type: button
+            name: Audiobookshelf
+            icon: mdi:headphones
+            show_state: false
+            grid_options: {columns: 6, rows: 2}
+            tap_action:
+              action: url
+              url_path: https://audiobooks.homeserver.lan
+          - type: button
+            name: OpenWrt
+            icon: mdi:router-wireless
+            show_state: false
+            grid_options: {columns: 6, rows: 2}
+            tap_action:
+              action: url
+              url_path: https://openwrt.lan

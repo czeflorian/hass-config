@@ -1,0 +1,78 @@
+{#- NAS health checks for the TrueNAS CE integration (truenas_ce).
+    nas_issues() returns a JSON list of {"level": "poor"|"moderate", "text": …}.
+    Used by sensor.nas_status (packages/homelab.yaml). -#}
+
+{% macro nas_issues() -%}
+  {%- set ns = namespace(out=[]) -%}
+
+  {#- Pools: health flag, error counters, fill level -#}
+  {%- for p in states.binary_sensor
+        | selectattr('entity_id', 'search', '^binary_sensor\.truenas_pools_.+_healthy$') -%}
+    {%- if p.state == 'off' -%}
+      {%- set ns.out = ns.out + [{'level': 'poor',
+            'text': 'Pool ' ~ p.entity_id | regex_replace('^binary_sensor\\.truenas_pools_|_healthy$', '') ~ ' ' ~ (p.attributes.status | default('unhealthy'))}] -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- for s in states.sensor
+        | selectattr('entity_id', 'search', '^sensor\.truenas_pools_.+_errors$') -%}
+    {%- if s.state | int(0) > 0 -%}
+      {%- set ns.out = ns.out + [{'level': 'poor',
+            'text': 'Pool ' ~ s.entity_id | regex_replace('^sensor\\.truenas_pools_|_errors$', '') ~ ': ' ~ s.state ~ ' errors'}] -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- for s in states.sensor
+        | selectattr('entity_id', 'search', '^sensor\.truenas_pools_.+_usage$') -%}
+    {%- set u = s.state | float(0) -%}
+    {%- if u >= 90 -%}
+      {%- set ns.out = ns.out + [{'level': 'poor', 'text': 'Pool ' ~ s.entity_id | regex_replace('^sensor\\.truenas_pools_|_usage$', '') ~ ' ' ~ u | int ~ ' % full'}] -%}
+    {%- elif u >= 80 -%}
+      {%- set ns.out = ns.out + [{'level': 'moderate', 'text': 'Pool ' ~ s.entity_id | regex_replace('^sensor\\.truenas_pools_|_usage$', '') ~ ' ' ~ u | int ~ ' % full'}] -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- if is_state('binary_sensor.truenas_disk_pool_issues', 'on') -%}
+    {%- set ns.out = ns.out + [{'level': 'poor', 'text': 'Disk/pool issue reported'}] -%}
+  {%- endif -%}
+
+  {#- Hard-disk temperatures (NVMe runs hotter by design and is ignored here) -#}
+  {%- for d in states.sensor
+        | selectattr('entity_id', 'search', '^sensor\.truenas_disks_')
+        | selectattr('attributes.type', 'defined')
+        | selectattr('attributes.type', 'eq', 'HDD') -%}
+    {%- set t = d.state | float(0) -%}
+    {%- if t >= 52 -%}
+      {%- set ns.out = ns.out + [{'level': 'poor', 'text': 'Disk ' ~ d.attributes.name ~ ' ' ~ t | int ~ ' °C'}] -%}
+    {%- elif t >= 45 -%}
+      {%- set ns.out = ns.out + [{'level': 'moderate', 'text': 'Disk ' ~ d.attributes.name ~ ' ' ~ t | int ~ ' °C'}] -%}
+    {%- endif -%}
+  {%- endfor -%}
+
+  {#- TrueNAS alerts -#}
+  {%- set a = states.sensor.truenas_alerts -%}
+  {%- if a is not none and a.state not in ['unknown', 'unavailable'] -%}
+    {%- set crit = (a.attributes.emergency | int(0)) + (a.attributes.alert | int(0))
+                   + (a.attributes.critical | int(0)) + (a.attributes.error | int(0)) -%}
+    {%- set warn = a.attributes.warning | int(0) -%}
+    {%- if crit > 0 -%}
+      {%- set ns.out = ns.out + [{'level': 'poor', 'text': (a.attributes.messages | first | default(crit ~ ' critical alerts'))}] -%}
+    {%- elif warn > 0 -%}
+      {%- set ns.out = ns.out + [{'level': 'moderate', 'text': warn ~ ' TrueNAS warning' ~ ('s' if warn > 1 else '')}] -%}
+    {%- endif -%}
+  {%- endif -%}
+
+  {#- Snapshot / backup tasks -#}
+  {%- for t in states.sensor
+        | selectattr('entity_id', 'search', '^sensor\.truenas_snapshot_tasks_')
+        | selectattr('state', 'in', ['ERROR', 'FAILED']) -%}
+    {%- set ns.out = ns.out + [{'level': 'poor', 'text': 'Snapshot ' ~ t.name | replace('TrueNAS Snapshot tasks ', '') ~ ' failed'}] -%}
+  {%- endfor -%}
+
+  {#- Certificate expiry -#}
+  {%- for c in states.sensor
+        | selectattr('entity_id', 'search', '^sensor\.truenas_certificates_.+_time_until_expiry$') -%}
+    {%- if c.state | int(999) < 30 -%}
+      {%- set ns.out = ns.out + [{'level': 'moderate', 'text': 'Certificate expires in ' ~ c.state ~ ' days'}] -%}
+    {%- endif -%}
+  {%- endfor -%}
+
+  {{- ns.out | to_json -}}
+{%- endmacro %}

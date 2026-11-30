@@ -49,3 +49,9 @@ lovelace:
       title: Lights
       icon: mdi:lightbulb-group
       show_in_sidebar: true
+    lovelace-homelab:
+      mode: yaml
+      filename: dashboards/homelab/homelab.yaml
+      title: Homelab
+      icon: mdi:server-network
+      show_in_sidebar: true

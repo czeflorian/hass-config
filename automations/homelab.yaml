@@ -1,0 +1,51 @@
+# ---- Homelab alerts -----------------------------------------------------------
+# Push to Flo's phone only when something needs attention. One notification
+# "slot" (tag: nas) that is replaced on change and cleared when healthy again.
+
+- id: nas_problem_alert
+  alias: "Homelab — NAS problem alert"
+  mode: queued
+  triggers:
+    - trigger: state
+      entity_id: sensor.nas_status
+      to: poor
+      for: "00:02:00"
+      id: problem
+    # A new problem while already in "poor" (the text changes)
+    - trigger: state
+      entity_id: sensor.nas_status
+      attribute: text
+      id: changed
+    - trigger: state
+      entity_id: sensor.nas_status
+      to: unavailable
+      for: "00:15:00"
+      id: offline
+    - trigger: state
+      entity_id: sensor.nas_status
+      from: [poor, unavailable]
+      to: good
+      for: "00:02:00"
+      id: resolved
+  conditions:
+    # "changed" only counts when it was already a problem before this update
+    # (otherwise the first notification would skip the 2-minute debounce).
+    - condition: template
+      value_template: >
+        {{ trigger.id != 'changed'
+           or (trigger.from_state.state == 'poor' and trigger.to_state.state == 'poor') }}
+  actions:
+    - action: notify.mobile_app_florians_iphone
+      data:
+        title: >
+          {{ {'problem': '⚠️ NAS problem', 'changed': '⚠️ NAS problem',
+              'offline': '⚠️ NAS unreachable', 'resolved': '✅ NAS healthy again'}[trigger.id] }}
+        message: >
+          {{ 'Home Assistant has had no data from TrueNAS for 15 minutes.'
+             if trigger.id == 'offline'
+             else state_attr('sensor.nas_status', 'text') }}
+        data:
+          tag: nas
+          url: https://truenas.lan
+          push:
+            interruption-level: "{{ 'passive' if trigger.id == 'resolved' else 'time-sensitive' }}"

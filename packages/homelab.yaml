@@ -1,0 +1,57 @@
+# =============================================================================
+#  Homelab — TrueNAS (TrueNAS CE integration, domain truenas_ce)
+#
+#  The checks live in custom_templates/homelab.jinja → nas_issues().
+#  Thresholds: pool ≥ 80 % moderate / ≥ 90 % poor; HDD ≥ 45 °C moderate /
+#  ≥ 52 °C poor; any pool unhealthy, pool errors, disk/pool issue,
+#  critical TrueNAS alert or failed snapshot task = poor.
+#  Alerts: automations/homelab.yaml
+# =============================================================================
+
+template:
+  - sensor:
+      - name: "NAS Status"
+        unique_id: nas_status
+        icon: mdi:nas
+        state: >
+          {% from 'homelab.jinja' import nas_issues %}
+          {% set issues = nas_issues() | from_json %}
+          {% if not has_value('sensor.truenas_alerts') %} unavailable
+          {% elif issues | selectattr('level', 'eq', 'poor') | list | count > 0 %} poor
+          {% elif issues | count > 0 %} moderate
+          {% else %} good
+          {% endif %}
+        attributes:
+          text: >
+            {% from 'homelab.jinja' import nas_issues %}
+            {% set issues = nas_issues() | from_json %}
+            {% if not has_value('sensor.truenas_alerts') %} Offline
+            {% elif issues | count > 0 %} {{ issues | map(attribute='text') | join(' · ') }}
+            {% else %}
+              Healthy · tank {{ states('sensor.truenas_pools_tank_usage') }} % used ·
+              {{ states('sensor.truenas_pools_tank_free') | float(0) | round(2) }} TiB free
+            {% endif %}
+
+      - name: "NAS Pool Status"
+        unique_id: nas_pool_status
+        state: >
+          {% set u = states('sensor.truenas_pools_tank_usage') | float(none) %}
+          {% if u is none or is_state('binary_sensor.truenas_pools_tank_healthy', 'unavailable') %} unavailable
+          {% elif is_state('binary_sensor.truenas_pools_tank_healthy', 'off') or u >= 90 %} poor
+          {% elif u >= 80 %} moderate
+          {% else %} good
+          {% endif %}
+
+      - name: "NAS Disk Temperature Status"
+        unique_id: nas_disk_temperature_status
+        state: >
+          {% set temps = states.sensor
+               | selectattr('entity_id', 'search', '^sensor\.truenas_disks_')
+               | selectattr('attributes.type', 'defined')
+               | selectattr('attributes.type', 'eq', 'HDD')
+               | map(attribute='state') | map('float', none) | reject('none') | list %}
+          {% if temps | count == 0 %} unavailable
+          {% elif temps | max >= 52 %} poor
+          {% elif temps | max >= 45 %} moderate
+          {% else %} good
+          {% endif %}

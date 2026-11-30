@@ -49,3 +49,74 @@
           url: https://truenas.lan
           push:
             interruption-level: "{{ 'passive' if trigger.id == 'resolved' else 'time-sensitive' }}"
+
+# A web service (container) or the router stopped answering for 5 minutes,
+# or the internet is down (router still reachable) for 5 minutes.
+- id: services_down_alert
+  alias: "Homelab — service / internet down alert"
+  mode: queued
+  triggers:
+    - trigger: state
+      entity_id:
+        - binary_sensor.mealie_up
+        - binary_sensor.audiobookshelf_up
+        - binary_sensor.router_reachable
+        - binary_sensor.internet_reachable
+      to: ["off", "unavailable"]
+      for: "00:05:00"
+      id: down
+    - trigger: state
+      entity_id:
+        - binary_sensor.mealie_up
+        - binary_sensor.audiobookshelf_up
+        - binary_sensor.router_reachable
+        - binary_sensor.internet_reachable
+      from: ["off", "unavailable"]
+      to: "on"
+      for: "00:01:00"
+      id: up
+  conditions:
+    # Internet alerts are pointless while the router itself is down (that one
+    # alerts on its own).
+    - condition: template
+      value_template: >
+        {{ trigger.entity_id != 'binary_sensor.internet_reachable'
+           or is_state('binary_sensor.router_reachable', 'on') }}
+    # "Back" only after a real outage (≥ 5 min, i.e. a "down" alert went out);
+    # avoids "is back" messages after every HA restart.
+    - condition: template
+      value_template: >
+        {{ trigger.id == 'down'
+           or (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() >= 300 }}
+  actions:
+    - variables:
+        name: "{{ state_attr(trigger.entity_id, 'friendly_name') | replace(' up', '') | replace(' reachable', '') }}"
+    - action: notify.mobile_app_florians_iphone
+      data:
+        title: "{{ ('⚠️ ' ~ name ~ ' is down') if trigger.id == 'down' else ('✅ ' ~ name ~ ' is back') }}"
+        message: >
+          {{ 'No answer for 5 minutes.' if trigger.id == 'down' else 'Answering again.' }}
+        data:
+          tag: "service-{{ trigger.entity_id }}"
+          push:
+            interruption-level: "{{ 'time-sensitive' if trigger.id == 'down' else 'passive' }}"
+
+# A device the router has never seen before joined the network.
+# Note: phones with rotating private Wi-Fi addresses can show up here again
+# after a rotation; set "Private Wi-Fi Address" to "Fixed" on your own devices.
+- id: network_new_device_alert
+  alias: "Homelab — new device on the network"
+  mode: queued
+  triggers:
+    - trigger: event
+      event_type: openwrt_new_device
+  actions:
+    - action: notify.mobile_app_florians_iphone
+      data:
+        title: "🆕 New device on the network"
+        message: >
+          {% set d = trigger.event.data %}
+          {{ d.hostname | default(d.name | default('Unknown device'), true) }}
+          · {{ d.mac | default('?') }}{{ ' · ' ~ d.ip if d.ip is defined and d.ip else '' }}
+        data:
+          url: https://openwrt.lan/cgi-bin/luci/admin/status/overview

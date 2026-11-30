@@ -152,41 +152,109 @@ views:
             name: hanni
             icon: mdi:camera-timer
 
-      # ---- Services (links) ---------------------------------------------------
+      # ---- Services + network (status tiles; tap opens the service) ---------
       - type: grid
         column_span: 2
         cards:
           - type: heading
             heading: Services
-          - type: button
+          - type: custom:decluttering-card
+            template: status_text_tile
+            grid_options: {columns: full}
+            variables:
+              - status_entity: sensor.services_status
+              - name: Services
+              - icon: mdi:server
+          - type: tile
+            entity: sensor.nas_status
             name: TrueNAS
             icon: mdi:nas
-            show_state: false
-            grid_options: {columns: 6, rows: 2}
-            tap_action:
-              action: url
-              url_path: https://truenas.lan
-          - type: button
+            hide_state: true
+            grid_options: {columns: 6}
+            tap_action: {action: url, url_path: "https://truenas.lan"}
+          - type: tile
+            entity: binary_sensor.mealie_up
             name: Mealie
             icon: mdi:chef-hat
-            show_state: false
-            grid_options: {columns: 6, rows: 2}
-            tap_action:
-              action: url
-              url_path: https://recipes.homeserver.lan
-          - type: button
+            grid_options: {columns: 6}
+            tap_action: {action: url, url_path: "https://recipes.homeserver.lan"}
+          - type: tile
+            entity: binary_sensor.audiobookshelf_up
             name: Audiobookshelf
             icon: mdi:headphones
-            show_state: false
-            grid_options: {columns: 6, rows: 2}
-            tap_action:
-              action: url
-              url_path: https://audiobooks.homeserver.lan
-          - type: button
+            grid_options: {columns: 6}
+            tap_action: {action: url, url_path: "https://audiobooks.homeserver.lan"}
+          - type: tile
+            entity: binary_sensor.router_reachable
             name: OpenWrt
             icon: mdi:router-wireless
-            show_state: false
-            grid_options: {columns: 6, rows: 2}
-            tap_action:
-              action: url
-              url_path: https://openwrt.lan
+            grid_options: {columns: 6}
+            tap_action: {action: url, url_path: "https://openwrt.lan"}
+
+          - type: heading
+            heading: Router
+            heading_style: subtitle
+            badges:
+              - type: entity
+                entity: sensor.tp_link_archer_ax23_v1_uptime
+                show_state: true
+                show_icon: true
+          - type: tile
+            entity: binary_sensor.tp_link_archer_ax23_v1_wan_connected
+            name: WAN
+            icon: mdi:wan
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.tp_link_archer_ax23_v1_public_ip
+            name: Public IP
+            icon: mdi:ip-network
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.tp_link_archer_ax23_v1_connected_clients
+            name: Clients
+            icon: mdi:devices
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.tp_link_archer_ax23_v1_temperature
+            name: Router temp
+            icon: mdi:thermometer
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.ssid_homebased_2_4_ghz_clients
+            name: 2.4 GHz clients
+            icon: mdi:wifi
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.ssid_homebased_5_ghz_clients
+            name: 5 GHz clients
+            icon: mdi:wifi
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.tp_link_archer_ax23_v1_cpu_usage
+            name: Router CPU
+            icon: mdi:cpu-32-bit
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.tp_link_archer_ax23_v1_memory_usage
+            name: Router memory
+            icon: mdi:memory
+            grid_options: {columns: 6}
+
+          - type: heading
+            heading: Internet
+            heading_style: subtitle
+          - type: tile
+            entity: binary_sensor.internet_reachable
+            name: Internet
+            icon: mdi:web
+            grid_options: {columns: 8}
+          - type: tile
+            entity: sensor.internet_latency
+            name: Latency
+            icon: mdi:timer-outline
+            grid_options: {columns: 8}
+          - type: tile
+            entity: sensor.internet_packet_loss
+            name: Packet loss
+            icon: mdi:lan-disconnect
+            grid_options: {columns: 8}

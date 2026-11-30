@@ -57,3 +57,17 @@ Read `DESIGN.md` before making structural changes.
   installed until the clocks are confirmed to stay correct without it.
 - **Frontend cards**: decluttering-card and card-mod come from Settings →
   Marketplace (formerly HACS).
+- **Homelab** (`packages/homelab.yaml`, `automations/homelab.yaml`, Homelab
+  dashboard):
+  - TrueNAS via the TrueNAS CE integration, with a read-only API key.
+  - Mealie via the built-in integration (`packages/mealie.yaml`).
+  - Router (`openwrt.lan`, TP-Link Archer AX23 on OpenWrt 25.12) via
+    FaserF/ha-openwrt, logged in as the read-only rpcd user `homeassistant`.
+    Its permission file and setup script are in `openwrt/`; re-run the script
+    after a factory reset.
+  - Ping checks (UI): `binary_sensor.router_reachable` and
+    `binary_sensor.internet_reachable`.
+  - Containers: HTTP health checks per service, because pinging the home
+    server says nothing about the individual containers.
+  - Router-based presence is deliberately not used. iPhones use randomized Wi-Fi
+    addresses and sleep their Wi-Fi; the companion app's presence is better.

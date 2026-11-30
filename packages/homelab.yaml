@@ -8,8 +8,50 @@
 #  Alerts: automations/homelab.yaml
 # =============================================================================
 
+# ---- Per-service health checks -----------------------------------------------
+# Pinging the home server says nothing about the individual Docker containers
+# on it, so each web service is checked over HTTP at its own health endpoint.
+# Self-signed certificates → verify_ssl: false. Unreachable = unavailable,
+# which the dashboard and alerts treat as "down".
+rest:
+  - resource: https://recipes.homeserver.lan/api/app/about
+    verify_ssl: false
+    timeout: 10
+    scan_interval: 60
+    binary_sensor:
+      - name: "Mealie up"
+        unique_id: service_mealie_up
+        device_class: connectivity
+        value_template: "{{ value_json is defined and value_json.version is defined }}"
+  - resource: https://audiobooks.homeserver.lan/healthcheck
+    verify_ssl: false
+    timeout: 10
+    scan_interval: 60
+    binary_sensor:
+      - name: "Audiobookshelf up"
+        unique_id: service_audiobookshelf_up
+        device_class: connectivity
+        value_template: "{{ value | trim == 'OK' }}"
+
 template:
   - sensor:
+      - name: "Services Status"
+        unique_id: services_status
+        icon: mdi:server
+        state: >
+          {% set down = [('Mealie', 'binary_sensor.mealie_up'),
+                         ('Audiobookshelf', 'binary_sensor.audiobookshelf_up'),
+                         ('Router', 'binary_sensor.router_reachable')]
+               | rejectattr(1, 'is_state', 'on') | list %}
+          {{ 'poor' if down else 'good' }}
+        attributes:
+          text: >
+            {% set down = [('Mealie', 'binary_sensor.mealie_up'),
+                           ('Audiobookshelf', 'binary_sensor.audiobookshelf_up'),
+                           ('Router', 'binary_sensor.router_reachable')]
+                 | rejectattr(1, 'is_state', 'on') | map(attribute=0) | list %}
+            {{ 'Down: ' ~ down | join(', ') if down else 'All services up' }}
+
       - name: "NAS Status"
         unique_id: nas_status
         icon: mdi:nas

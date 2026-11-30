@@ -1,6 +1,5 @@
 # =============================================================================
-#  Laundry Dashboard
-#  Full washing machine controls and status.
+#  Laundry dashboard — washing machine status and controls
 # =============================================================================
 
 decluttering_templates: !include ../home/decluttering_templates.yaml
@@ -13,165 +12,91 @@ views:
     type: sections
     max_columns: 2
     sections:
-      # ---- Status --------------------------------------------------------------
+      # ---- Status -------------------------------------------------------------
       - type: grid
         column_span: 1
         cards:
-          - type: custom:decluttering-card
-            template: section_title
-            variables:
-              - title: Status
+          - type: heading
+            heading: Status
 
           - type: custom:decluttering-card
-            template: status_tile_attr
+            template: status_text_tile
+            grid_options: {columns: full}
             variables:
               - status_entity: sensor.washing_machine_status
-              - label: Washing Machine
+              - name: Washing machine
 
-          - type: horizontal-stack
-            cards:
-              - type: custom:decluttering-card
-                template: plain_tile
-                variables:
-                  - entity: sensor.waschemasche_programme
-                  - label: Programme
-                  - icon: mdi:tshirt-crew
-              - type: custom:decluttering-card
-                template: plain_tile
-                variables:
-                  - entity: sensor.waschemasche_remaining
-                  - label: Remaining
-                  - icon: mdi:timer-outline
-
-          - type: horizontal-stack
-            cards:
-              - type: custom:decluttering-card
-                template: plain_tile
-                variables:
-                  - entity: sensor.waschemasche_programme_end_time
-                  - label: Ends at
-                  - icon: mdi:clock-end
-              - type: custom:decluttering-card
-                template: status_tile
-                variables:
-                  - entity: binary_sensor.waschemasche_door_is_open
-                  - status_entity: sensor.washing_machine_door_status
-                  - label: Door
-                  - icon: mdi:door
-
-          - type: horizontal-stack
-            cards:
-              - type: custom:decluttering-card
-                template: plain_tile
-                variables:
-                  - entity: sensor.waschemasche_temperature
-                  - label: Temperature
-                  - icon: mdi:thermometer-water
-              - type: custom:decluttering-card
-                template: plain_tile
-                variables:
-                  - entity: sensor.waschemasche_spin
-                  - label: Spin
-                  - icon: mdi:rotate-3d-variant
+          - type: tile
+            entity: sensor.waschemasche_programme
+            name: Programme
+            icon: mdi:tshirt-crew
+          - type: tile
+            entity: sensor.waschemasche_remaining
+            name: Remaining
+            icon: mdi:timer-outline
+          - type: tile
+            entity: sensor.waschemasche_programme_end_time
+            name: Ends at
+            icon: mdi:clock-end
+          - type: custom:decluttering-card
+            template: status_tile
+            grid_options: {columns: 6}
+            variables:
+              - entity: binary_sensor.waschemasche_door_is_open
+              - status_entity: sensor.washing_machine_door_status
+              - name: Door
+              - icon: mdi:door
+          - type: tile
+            entity: sensor.waschemasche_temperature
+            name: Temperature
+            icon: mdi:thermometer-water
+          - type: tile
+            entity: sensor.waschemasche_spin
+            name: Spin
+            icon: mdi:rotate-3d-variant
 
       # ---- Controls -----------------------------------------------------------
       - type: grid
         column_span: 1
         cards:
-          - type: custom:decluttering-card
-            template: section_title
-            variables:
-              - title: Controls
+          - type: heading
+            heading: Controls
 
-          # Power on/off via state select (no dedicated power switch entity)
-          - type: custom:mushroom-select-card
+          # Power on/off via the state select (no dedicated power switch)
+          - type: tile
             entity: select.waschemasche_state
             name: Power
             icon: mdi:power
-            card_mod:
-              style: |
-                ha-card {
-                  background: var(--card-background-color);
-                  border-radius: 20px;
-                  border: 1px solid var(--divider-color);
-                }
-
-          - type: custom:mushroom-select-card
+            features: &select
+              - type: select-options
+          - type: tile
             entity: select.waschemasche_programme
             name: Programme
             icon: mdi:washing-machine
-            card_mod:
-              style: |
-                ha-card {
-                  background: var(--card-background-color);
-                  border-radius: 20px;
-                  border: 1px solid var(--divider-color);
-                }
-
-          - type: horizontal-stack
-            cards:
-              - type: custom:mushroom-select-card
-                entity: select.waschemasche_temperature
-                name: Temp
-                icon: mdi:thermometer-water
-                card_mod:
-                  style: |
-                    ha-card {
-                      background: var(--card-background-color);
-                      border-radius: 20px;
-                      border: 1px solid var(--divider-color);
-                    }
-
-              - type: custom:mushroom-select-card
-                entity: select.waschemasche_spin
-                name: Spin
-                icon: mdi:rotate-3d-variant
-                card_mod:
-                  style: |
-                    ha-card {
-                      background: var(--card-background-color);
-                      border-radius: 20px;
-                      border: 1px solid var(--divider-color);
-                    }
-          - type: horizontal-stack
-            cards:
-
-              - type: custom:mushroom-select-card
-                entity: select.waschemasche_fast
-                name: Fast+
-                icon: mdi:fast-forward
-                card_mod:
-                  style: |
-                    ha-card {
-                      background: var(--card-background-color);
-                      border-radius: 20px;
-                      border: 1px solid var(--divider-color);
-                    }
-              - type: custom:mushroom-select-card
-                entity: select.waschemasche_drying
-                name: Drying
-                icon: mdi:tumble-dryer
-                card_mod:
-                  style: |
-                    ha-card {
-                      background: var(--card-background-color);
-                      border-radius: 20px;
-                      border: 1px solid var(--divider-color);
-                    }
-          - type: custom:mushroom-entity-card
+            features: *select
+          - type: tile
+            entity: select.waschemasche_temperature
+            name: Temp
+            icon: mdi:thermometer-water
+            features: *select
+          - type: tile
+            entity: select.waschemasche_spin
+            name: Spin
+            icon: mdi:rotate-3d-variant
+            features: *select
+          - type: tile
+            entity: select.waschemasche_fast
+            name: Fast+
+            icon: mdi:fast-forward
+            features: *select
+          - type: tile
+            entity: select.waschemasche_drying
+            name: Drying
+            icon: mdi:tumble-dryer
+            features: *select
+          - type: tile
             entity: switch.waschemasche_extra_rinse
-            name: Extra Rinse
+            name: Extra rinse
             icon: mdi:water-plus
             tap_action:
               action: toggle
-            card_mod:
-              style: |
-                ha-card {
-                  background: var(--card-background-color);
-                  border-radius: 20px;
-                  border: 1px solid var(--divider-color);
-                }
-
-          
-
-

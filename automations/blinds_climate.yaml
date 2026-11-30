@@ -1,14 +1,17 @@
-# ---- Blinds + climate control -----------------------------------------------
+# ---- Blinds ------------------------------------------------------------------
 # Priority stack:
 #   1. WIND   → retract all covers immediately
-#   2. MANUAL → freeze zone until 09:30 or script.resume_auto_blinds
-#   3. AUTO   → close when radiation high AND outside > inside temp
+#   2. MANUAL → a physical-remote press freezes that room until 09:30
+#               (or script.resume_auto_blinds)
+#   3. AUTO   → close when radiation is high AND it's hot outside
 #
-# Sensors + script: packages/blinds_climate.yaml
-# Override flags:   packages/shade_automation.yaml
+# Sensors, flags, script: packages/blinds_climate.yaml
+# The left living-room blind is never moved while binary_sensor.ac_running is
+# on — the AC's coolant hose runs through that window.
+#
+# All covers share one ESPSomfy RF transmitter, so commands are sent one at a
+# time, 1 s apart, from a single automation.
 
-# ---- Wind safety -------------------------------------------------------------
-# Open = stowed/safe. Swap to close_cover if any cover is an awning.
 - id: blinds_wind_safety
   alias: "Blinds — wind safety"
   triggers:
@@ -16,44 +19,38 @@
       entity_id: binary_sensor.wind_unsafe
       to: "on"
   actions:
-    - action: cover.open_cover
-      target:
-        entity_id: cover.bedroom
-    - delay: "00:00:01"
-    - action: cover.open_cover
-      target:
-        entity_id: cover.living_room_left
-    - delay: "00:00:01"
-    - action: cover.open_cover
-      target:
-        entity_id: cover.living_room_right
+    # Open = stowed/safe. Swap to close_cover if a cover is ever an awning.
+    - repeat:
+        for_each: [cover.bedroom, cover.living_room_left, cover.living_room_right]
+        sequence:
+          - action: cover.open_cover
+            target:
+              entity_id: "{{ repeat.item }}"
+          - delay: 1
 
-# ---- Detect manual (physical-remote) operation ------------------------------
 # ESPSomfy-RTS fires espsomfy-rts_event with source: remote for physical
 # remote presses; HA-initiated commands report source: internal.
-# CONFIRM: verify the event_type string in Developer Tools → Events.
 - id: blinds_detect_manual
   alias: "Blinds — detect manual"
+  mode: queued
   triggers:
     - trigger: event
       event_type: espsomfy-rts_event
       event_data:
         source: remote
   actions:
-    - choose:
-        - conditions: "{{ trigger.event.data.entity_id == 'cover.bedroom' }}"
-          sequence:
-            - action: input_boolean.turn_on
-              target: {entity_id: input_boolean.shades_manual_override_bedroom}
-        - conditions: >
-            {{ trigger.event.data.entity_id in
-               ['cover.living_room_left', 'cover.living_room_right'] }}
-          sequence:
-            - action: input_boolean.turn_on
-              target: {entity_id: input_boolean.shades_manual_override_living_room}
-  mode: queued
+    - variables:
+        flag: >
+          {{ {'cover.bedroom': 'input_boolean.shades_manual_override_bedroom',
+              'cover.living_room_left': 'input_boolean.shades_manual_override_living_room',
+              'cover.living_room_right': 'input_boolean.shades_manual_override_living_room'}
+             .get(trigger.event.data.entity_id) }}
+    - condition: template
+      value_template: "{{ flag is not none }}"
+    - action: input_boolean.turn_on
+      target:
+        entity_id: "{{ flag }}"
 
-# ---- Reset to auto at 09:30 -------------------------------------------------
 - id: blinds_reset_auto
   alias: "Blinds — reset at 09:30"
   triggers:
@@ -62,10 +59,12 @@
   actions:
     - action: script.resume_auto_blinds
 
-# ---- Bedroom shading --------------------------------------------------------
-- id: blinds_bedroom_shading
-  alias: "Blinds — bedroom shading"
+# Re-evaluates when sun/wind changes (all rooms) or when a room's override is
+# cleared (that room only). Rooms with an active override are skipped.
+- id: blinds_shading
+  alias: "Blinds — shading"
   mode: queued
+  max_exceeded: silent
   triggers:
     - trigger: state
       entity_id: binary_sensor.radiation_high
@@ -74,91 +73,47 @@
       entity_id: binary_sensor.wind_unsafe
       to: "off"
     - trigger: state
-      entity_id: input_boolean.shades_manual_override_bedroom
+      entity_id:
+        - input_boolean.shades_manual_override_living_room
+        - input_boolean.shades_manual_override_bedroom
       to: "off"
   conditions:
     - condition: state
       entity_id: binary_sensor.wind_unsafe
       state: "off"
-    - condition: state
-      entity_id: input_boolean.shades_manual_override_bedroom
-      state: "off"
   actions:
-    # Stagger behind living-room automation: LR fires at t=0 (left) and t=3s (right).
-    # This delay ensures bedroom's RF command clears LR-right's transmission window.
-    - delay: "00:00:02"
-    - if:
-        - condition: state
-          entity_id: binary_sensor.radiation_high
-          state: "on"
-        - condition: template
-          value_template: >
-            {% set outside = states('sensor.wien_donaufeld_temperature') | float(0) %}
-            {% set inside = states('sensor.alpstuga_bedroom_temperature') | float(99) %}
-            {{ outside > inside or outside > 23 }}
-      then:
-        - action: cover.close_cover
-          target:
-            entity_id: cover.bedroom
-      else:
-        - action: cover.open_cover
-          target:
-            entity_id: cover.bedroom
-
-# ---- Living-room shading ----------------------------------------------------
-- id: blinds_living_room_shading
-  alias: "Blinds — living-room shading"
-  mode: queued
-  triggers:
-    - trigger: state
-      entity_id: binary_sensor.radiation_high
-      to: ["on", "off"]
-    - trigger: state
-      entity_id: binary_sensor.wind_unsafe
-      to: "off"
-    - trigger: state
-      entity_id: input_boolean.shades_manual_override_living_room
-      to: "off"
-  conditions:
-    - condition: state
-      entity_id: binary_sensor.wind_unsafe
-      state: "off"
-    - condition: state
-      entity_id: input_boolean.shades_manual_override_living_room
-      state: "off"
-  actions:
-    - if:
-        - condition: state
-          entity_id: binary_sensor.radiation_high
-          state: "on"
-        - condition: template
-          value_template: >
-            {% set outside = states('sensor.wien_donaufeld_temperature') | float(0) %}
-            {% set inside = states('sensor.alpstuga_living_room_temperature') | float(99) %}
-            {{ outside > inside or outside > 23 }}
-      then:
-        # Skip left blind when AC is running — coolant hose through that window
-        - if:
-            - condition: template
-              value_template: "{{ states('sensor.grillplats_plug_power') | float(0) == 0 }}"
-          then:
-            - action: cover.close_cover
-              target:
-                entity_id: cover.living_room_left
-        - delay: "00:00:01"
-        - action: cover.close_cover
-          target:
-            entity_id: cover.living_room_right
-      else:
-        - if:
-            - condition: template
-              value_template: "{{ states('sensor.grillplats_plug_power') | float(0) == 0 }}"
-          then:
-            - action: cover.open_cover
-              target:
-                entity_id: cover.living_room_left
-        - delay: "00:00:01"
-        - action: cover.open_cover
-          target:
-            entity_id: cover.living_room_right
-# TODO: add ac_bedroom automation when Midea climate entity (REPLACE_ME__bedroom_ac) exists
+    - variables:
+        sunny: "{{ is_state('binary_sensor.radiation_high', 'on') }}"
+        outside: "{{ states('sensor.wien_donaufeld_temperature') | float(0) }}"
+        rooms:
+          - override: input_boolean.shades_manual_override_living_room
+            inside: sensor.alpstuga_living_room_temperature
+            covers: >
+              {{ ['cover.living_room_right'] if is_state('binary_sensor.ac_running', 'on')
+                 else ['cover.living_room_left', 'cover.living_room_right'] }}
+          - override: input_boolean.shades_manual_override_bedroom
+            inside: sensor.alpstuga_bedroom_temperature
+            covers: [cover.bedroom]
+    - variables:
+        # Flat list of {entity, action} for every cover we should command now.
+        commands: >
+          {% set ns = namespace(out=[]) %}
+          {% for r in rooms
+               if is_state(r.override, 'off')
+               and (not trigger.entity_id.startswith('input_boolean.')
+                    or trigger.entity_id == r.override) %}
+            {% set inside = states(r.inside) | float(99) %}
+            {% set close = sunny and (outside > inside or outside > 23) %}
+            {% for c in r.covers %}
+              {% set ns.out = ns.out + [{'entity': c,
+                   'action': 'cover.close_cover' if close else 'cover.open_cover'}] %}
+            {% endfor %}
+          {% endfor %}
+          {{ ns.out }}
+    - repeat:
+        for_each: "{{ commands }}"
+        sequence:
+          - action: "{{ repeat.item.action }}"
+            target:
+              entity_id: "{{ repeat.item.entity }}"
+          - delay: 1

@@ -4,10 +4,11 @@ default_config:
 homeassistant:
   packages: !include_dir_named packages
 
-# Load frontend themes from the themes folder
 frontend:
   themes: !include_dir_merge_named themes
 
+# YAML automations (read-only in the UI) + automations.yaml for any created in
+# the UI editor.
 automation yaml: !include_dir_merge_list automations/
 automation: !include automations.yaml
 
@@ -17,8 +18,8 @@ scene: !include scenes.yaml
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /hacsfiles/lovelace-mushroom/mushroom.js
-      type: module
+    # Installed via Settings → Marketplace (formerly HACS); /hacsfiles/ paths
+    # are still served.
     - url: /hacsfiles/decluttering-card/decluttering-card.js
       type: module
     - url: /hacsfiles/lovelace-card-mod/card-mod.js

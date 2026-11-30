@@ -1,762 +1,189 @@
-# ─────────────────────────────────────────────────────
-# Misty Forest — comprehensive
+# ─────────────────────────────────────────────────────────────────────────────
+# Misty Forest
 #
-# Place in: /config/themes/misty_forest.yaml
-# Enable in configuration.yaml:
-#   frontend:
-#     themes: !include_dir_merge_named themes/
+# How HA theming works as of 2026.11 (read before adding variables):
 #
-# Coverage:
-#   - HA core variables (backgrounds, text, sidebar, primary, accent)
-#   - State colors (per-domain *-active-color)
-#   - History graphs and chart palette
-#   - Energy dashboard
-#   - Mushroom (state mappings only — named colors stay at their defaults)
-#   - MDC surface/text/select (only what doesn't cascade from primary-color)
-#   - HA color system (ha-color-*) — automation editor, action chips, etc.
-#   - Web Awesome (wa-color-*) — newest UI surfaces, full coverage of
-#     brand/neutral/danger groups + generic group-less tokens
-#   - MD3 (md-sys-color-primary) — fallback for components that don't cascade
+#   1. HA's newer components (buttons, chips, dialogs, forms, Web Awesome
+#      controls) do NOT read --primary-color. They read semantic tokens such as
+#      --ha-color-fill-primary-loud-resting, which point into a core palette:
+#      --ha-color-primary-05 … -95, --ha-color-neutral-*, --ha-color-orange-*.
+#      Overriding the PALETTE re-colours every semantic token (and every
+#      --wa-color-*), in both light and dark mode, because HA itself maps the
+#      palette steps differently per mode. So: set the palette, never the
+#      individual fill/on/border/wa tokens.
+#   2. The classic variables (primary-color, card-background-color, …) still
+#      drive dashboards, cards, sidebar and header.
+#   3. HA derives rgb-* variants from every hex value automatically — don't
+#      hand-write rgb-* values.
+#   4. mdc-*, md-sys-color-*, paper-* and most input-* variables are legacy;
+#      HA reads fewer of them with each release. Don't add them back.
 #
-# Design notes:
-#   - Don't pin variables that already cascade from primary-color/accent-color.
-#   - Named Mushroom colors (red, blue, etc.) keep Material defaults — only
-#     the state mappings get overridden.
-#   - YAML anchors at top — change a hex once, propagates everywhere.
+# Palette generated in OKLCH from HA's own default lightness steps
+# (hue 158 for primary, green-tinted neutrals, ember orange), so contrast
+# relationships match what HA's components were designed for.
 #
-# WA two-tier system (the reason text buttons were white-on-white):
-#   WA shadow DOM reads generic --wa-color-on-normal etc. The host element
-#   rewrites those to group-specific tokens (brand/neutral/danger) based on
-#   its variant attribute. So we set BOTH the group-specific tokens AND the
-#   generic ones as a safety net.
-# ─────────────────────────────────────────────────────
+# Contrast (WCAG) on the card colour, light / dark:
+#   primary text 14.7 / 12.7 · secondary 6.5 / 7.5 · primary 5.2 / 8.1
+#   success 4.8 / 8.0 · warning 4.5 / 8.0 · error 5.5 / 6.3 · info 4.7 / 7.4
+# ─────────────────────────────────────────────────────────────────────────────
 
 Misty Forest:
+  # ── Core palette (shared by both modes) ──
+  ha-color-primary-05: "#0b1710"
+  ha-color-primary-10: "#1a2e23"
+  ha-color-primary-20: "#274132"
+  ha-color-primary-30: "#2d5e44"
+  ha-color-primary-40: "#407658"
+  ha-color-primary-50: "#579672"
+  ha-color-primary-60: "#88c9a3"
+  ha-color-primary-70: "#a5d4b7"
+  ha-color-primary-80: "#cce6d6"
+  ha-color-primary-90: "#e7f2eb"
+  ha-color-primary-95: "#f3f9f5"
 
-  # ═══════════════════════════════════════════════════
-  # PALETTE — light mode
-  # ═══════════════════════════════════════════════════
-  forest-floor-light: &ff_l "#e8f0e4"           # main bg
-  moss-card-light:    &mc_l "#f0f5ee"           # cards
-  fern-light:         &fern_l "#4a7c59"         # primary green
-  fern-mid-light:     &fern_mid_l "#7aaa88"     # lighter green
-  fern-deep-light:    &fern_deep_l "#2e5c3a"    # darker green
-  ember-light:        &ember_l "#d47a3a"        # accent / warning
-  dew-light:          &dew_l "#d4e8cc"          # divider
-  bark-light:         &bark_l "#6b7c65"         # secondary text
-  canopy-light:       &canopy_l "#1c2e1e"       # primary text
-  disabled-light:     &dis_l "#a8bca2"
-  error-light:        &err_l "#b04040"
-  amber-light:        &amber_l "#c4961e"
+  ha-color-neutral-05: "#121511"
+  ha-color-neutral-10: "#1d221b"
+  ha-color-neutral-20: "#323831"
+  ha-color-neutral-30: "#464c45"
+  ha-color-neutral-40: "#5a6059"
+  ha-color-neutral-50: "#767c74"
+  ha-color-neutral-60: "#949a92"
+  ha-color-neutral-70: "#adb3ab"
+  ha-color-neutral-80: "#c8cfc6"
+  ha-color-neutral-90: "#e1e9e0"
+  ha-color-neutral-95: "#f0f5ef"
 
-  # ═══════════════════════════════════════════════════
-  # PALETTE — dark mode
-  # ═══════════════════════════════════════════════════
-  midnight-grove:     &ff_d "#141f15"
-  deep-moss:          &mc_d "#1c2b1e"
-  fern-dark:          &fern_d "#7aaa88"
-  fern-mid-dark:      &fern_mid_d "#a3c96e"
-  fern-deep-dark:     &fern_deep_d "#4a7c59"
-  ember-dark:         &ember_d "#d47a3a"
-  shadow-dew:         &dew_d "#2a3d2c"
-  pale-bark:          &bark_d "#8fa887"
-  mist:               &canopy_d "#ddecd5"
-  disabled-dark:      &dis_d "#4a5e4c"
-  error-dark:         &err_d "#c06060"
-  amber-dark:         &amber_d "#d4a832"
+  ha-color-orange-05: "#240b00"
+  ha-color-orange-10: "#361400"
+  ha-color-orange-20: "#572400"
+  ha-color-orange-30: "#753400"
+  ha-color-orange-40: "#924406"
+  ha-color-orange-50: "#bc5b14"
+  ha-color-orange-60: "#e6782f"
+  ha-color-orange-70: "#f7975f"
+  ha-color-orange-80: "#fbbc99"
+  ha-color-orange-90: "#fee0cf"
+  ha-color-orange-95: "#fff0e8"
+
+  # ── Shape (shared) ──
+  ha-card-border-radius: "20px"
+  ha-card-border-width: "1px"
 
   modes:
-
-
-    # ═══════════════════════════════════════════════════
-    #                 LIGHT MODE
-    # ═══════════════════════════════════════════════════
     light:
-      # ── Backgrounds ──
-      primary-background-color: *ff_l
-      secondary-background-color: *mc_l
-      card-background-color: *mc_l
-      divider-color: *dew_l
+      # Surfaces
+      primary-background-color: "#e2eade"
+      secondary-background-color: "#eef3ec"
+      card-background-color: "#fbfdf9"
+      ha-card-background: "#fbfdf9"
+      ha-card-border-color: "#d3ddcf"
+      ha-card-box-shadow: "0 2px 10px rgba(27, 42, 29, 0.06)"
+      divider-color: "#d3ddcf"
 
-      # ── Sidebar ──
-      sidebar-background-color: *fern_l
-      sidebar-text-color: *mc_l
-      sidebar-icon-color: "#c2e0c8"
+      # Text
+      primary-text-color: "#1b2a1d"
+      secondary-text-color: "#52604e"
+      disabled-text-color: "#8b9887"
+      text-primary-color: "#ffffff"        # text ON primary-colored surfaces
+
+      # Brand
+      primary-color: "#407658"
+      dark-primary-color: "#2d5e44"
+      light-primary-color: "#a5d4b7"
+      accent-color: "#c4621f"
+
+      # Semantic — four clearly different hues
+      success-color: "#4f7d1c"             # leaf green (distinct from pine primary)
+      warning-color: "#a8670f"             # amber
+      error-color: "#b3412f"               # brick
+      info-color: "#3a78a0"                # misty blue
+
+      # Sidebar + header
+      sidebar-background-color: "#2d5e44"
+      sidebar-text-color: "#e7f2eb"
+      sidebar-icon-color: "#cce6d6"
+      sidebar-selected-background-color: "#274132"
       sidebar-selected-text-color: "#ffffff"
       sidebar-selected-icon-color: "#ffffff"
-      sidebar-selected-background-color: *fern_deep_l
-      sidebar-border-color: *fern_deep_l
-      scrollbar-thumb-color: *fern_l
+      app-header-background-color: "#2d5e44"
+      app-header-text-color: "#ffffff"
+      app-header-edit-background-color: "#464c45"
 
-      # ── Header / Toolbar ──
-      app-header-background-color: *fern_l
-      app-header-text-color: *mc_l
-      app-header-selection-bar-color: *ember_l
-      app-header-edit-background-color: *fern_deep_l
-      app-toolbar-text-color: *mc_l
+      # Entity state colours
+      state-icon-color: "#407658"
+      state-light-active-color: "#c4621f"
+      state-climate-cool-color: "#3a78a0"
+      state-climate-heat-color: "#c4621f"
+      state-climate-dry-color: "#a8670f"
+      state-climate-auto-color: "#407658"
+      state-climate-heat_cool-color: "#407658"
+      state-climate-fan_only-color: "#767c74"
 
-      # ── Primary & accent (these cascade to MDC, MD3, and most UI) ──
-      primary-color: *fern_l
-      accent-color: *ember_l
-      light-primary-color: *fern_mid_l
-      dark-primary-color: *fern_deep_l
+      # Charts + energy
+      graph-color-1: "#407658"
+      graph-color-2: "#c4621f"
+      graph-color-3: "#3a78a0"
+      graph-color-4: "#a8670f"
+      graph-color-5: "#5a6059"
+      energy-grid-consumption-color: "#c4621f"
+      energy-grid-return-color: "#407658"
+      energy-solar-color: "#a8670f"
 
-      # ── RGB forms (for rgba() overlays) ──
-      rgb-primary-color: "74, 124, 89"
-      rgb-accent-color: "212, 122, 58"
-      rgb-primary-text-color: "28, 46, 30"
-      rgb-secondary-text-color: "107, 124, 101"
-      rgb-text-primary-color: "28, 46, 30"
-      rgb-card-background-color: "240, 245, 238"
-      rgb-state-icon-color: "74, 124, 89"
-
-      # ── Text ──
-      primary-text-color: *canopy_l
-      secondary-text-color: *bark_l
-      text-primary-color: *canopy_l
-      disabled-text-color: *dis_l
-      text-accent-color: *ember_l
-
-      # ── Switches ──
-      switch-checked-color: *fern_l
-      switch-checked-button-color: "#ffffff"
-      switch-checked-track-color: *fern_mid_l
-      switch-unchecked-color: *dis_l
-      switch-unchecked-button-color: "#ffffff"
-      switch-unchecked-track-color: *dew_l
-
-      # ── Sliders (modern HA — paper-slider-* removed as obsolete) ──
-      slider-color: *fern_l
-      slider-secondary-color: *dew_l
-      slider-bar-color: *dew_l
-
-      # ── Cards ──
-      ha-card-background: *mc_l
-      ha-card-border-color: *dew_l
-      ha-card-border-width: "1px"
-      ha-card-border-radius: "20px"
-      ha-card-box-shadow: "0 2px 12px rgba(28,46,30,0.07)"
-      ha-card-header-color: *canopy_l
-
-      # ── Inputs ──
-      input-background-color: *ff_l
-      input-fill-color: *ff_l
-      input-ink-color: *canopy_l
-      input-label-ink-color: *bark_l
-      input-idle-line-color: *dew_l
-      input-hover-line-color: *fern_l
-      input-focused-color: *fern_l
-      input-focused-label-color: *fern_l
-      input-focused-line-color: *fern_l
-      input-disabled-fill-color: *mc_l
-      input-disabled-ink-color: *dis_l
-      input-dropdown-icon-color: *bark_l
-
-      # ── States (semantic) ──
-      success-color: *fern_l
-      warning-color: *ember_l
-      error-color: *err_l
-      info-color: *fern_mid_l
-
-      # ── Per-domain state colors (HA core) ──
-      state-icon-color: *fern_l
-      state-icon-active-color: *ember_l
-      state-icon-unavailable-color: *dis_l
-      state-light-active-color: *ember_l
-      state-switch-active-color: *fern_l
-      state-binary_sensor-active-color: *fern_l
-      state-cover-active-color: *fern_l
-      state-fan-active-color: *fern_l
-      state-climate-heating-color: *ember_l
-      state-climate-cooling-color: *fern_mid_l
-      state-climate-drying-color: *amber_l
-      state-climate-idle-color: *dis_l
-      state-media_player-active-color: *fern_l
-      state-vacuum-active-color: *fern_l
-      state-person-home-color: *fern_l
-      state-person-not_home-color: *bark_l
-      state-update-installing-color: *amber_l
-
-      # ── History graphs ──
-      history-fill-color: *fern_l
-      history-line-color: *fern_l
-      state-history-fill-color: *fern_l
-      state-history-line-color: *fern_l
-      state-on-color: *fern_l
-      state-off-color: *dis_l
-      state-unavailable-color: *dew_l
-
-      # ── Multi-series chart palette ──
-      graph-color-1: *fern_l
-      graph-color-2: *ember_l
-      graph-color-3: *amber_l
-      graph-color-4: *fern_deep_l
-      graph-color-5: *bark_l
-      graph-color-6: *err_l
-      graph-color-7: *fern_mid_l
-      graph-color-8: *canopy_l
-
-      # ── Energy dashboard ──
-      energy-grid-consumption-color: *ember_l
-      energy-grid-return-color: *fern_l
-      energy-solar-color: *amber_l
-      energy-battery-in-color: *fern_deep_l
-      energy-battery-out-color: *fern_mid_l
-      energy-non-fossil-color: *fern_l
-      energy-gas-color: *err_l
-      energy-water-color: *fern_mid_l
-
-      # ── Mushroom state mappings (named colors keep MD defaults) ──
-      mush-rgb-state-fan: "var(--rgb-primary-color)"
-      mush-rgb-state-light: "var(--mush-rgb-orange)"
-      mush-rgb-state-entity: "var(--rgb-primary-color)"
-      mush-rgb-state-switch: "var(--rgb-primary-color)"
-      mush-rgb-state-cover-open: "var(--rgb-primary-color)"
-      mush-rgb-state-cover-closed: "var(--mush-rgb-disabled)"
-      mush-rgb-state-person-home: "var(--rgb-primary-color)"
-      mush-rgb-state-person-not-home: "var(--mush-rgb-red)"
-      mush-rgb-state-person-zone: "var(--rgb-accent-color)"
-      mush-rgb-state-person-unknown: "var(--mush-rgb-grey)"
-      mush-rgb-state-alarm-disarmed: "var(--rgb-primary-color)"
-      mush-rgb-state-alarm-armed: "var(--mush-rgb-orange)"
-      mush-rgb-state-alarm-triggered: "var(--mush-rgb-red)"
-      mush-rgb-state-climate-heat: "var(--mush-rgb-deep-orange)"
-      mush-rgb-state-climate-cool: "var(--rgb-primary-color)"
-      mush-rgb-state-climate-auto: "var(--rgb-primary-color)"
-      mush-rgb-state-climate-heat-cool: "var(--rgb-primary-color)"
-      mush-rgb-state-climate-dry: "var(--mush-rgb-amber)"
-      mush-rgb-state-climate-fan-only: "var(--mush-rgb-grey)"
-      mush-rgb-state-climate-idle: "var(--mush-rgb-grey)"
-      mush-rgb-state-climate-off: "var(--mush-rgb-disabled)"
-      mush-rgb-info: "var(--rgb-primary-color)"
-      mush-rgb-success: "var(--mush-rgb-green)"
-      mush-rgb-warning: "var(--mush-rgb-orange)"
-      mush-rgb-danger: "var(--mush-rgb-red)"
-      mush-rgb-disabled: "189, 189, 189"
-
-      # ── MDC (only what doesn't cascade from primary-color) ──
-      # mdc-theme-primary IS set explicitly here despite cascading from
-      # primary-color in most contexts — text buttons (Cancel, OK in
-      # dialogs) read their TEXT color from this variable, and HA's cascade
-      # isn't reliable for that particular context as of 2025.8+.
-      mdc-theme-primary: *fern_l
-      mdc-theme-surface: *mc_l
-      mdc-theme-on-surface: *canopy_l
-      mdc-theme-background: *ff_l
-      mdc-theme-text-primary-on-background: *canopy_l
-      mdc-theme-text-secondary-on-background: *bark_l
-      mdc-theme-text-hint-on-background: *bark_l
-      mdc-theme-text-disabled-on-background: *dis_l
-      mdc-theme-text-icon-on-background: *bark_l
-      mdc-select-fill-color: *ff_l
-      mdc-select-ink-color: *canopy_l
-      mdc-select-label-ink-color: *bark_l
-      mdc-select-idle-line-color: *dew_l
-      mdc-select-dropdown-icon-color: *bark_l
-      mdc-tab-color-default: *bark_l
-      mdc-tab-text-label-color-default: *bark_l
-      mdc-text-field-fill-color: *ff_l
-      mdc-text-field-ink-color: *canopy_l
-
-      # ── MD3 fallback ──
-      # Modern HA uses md-sys-color-* for MD3 components (newer dialogs,
-      # some list items). We deliberately DON'T set on-surface-variant —
-      # it's overloaded as both "secondary text" and "icon color on surfaces"
-      # depending on component, and any single value causes contrast issues
-      # somewhere.
-      md-sys-color-primary: *fern_l
-      md-sys-color-on-primary: "#ffffff"
-      md-sys-color-surface: *mc_l
-      md-sys-color-surface-container: *mc_l
-      md-sys-color-surface-container-high: *ff_l
-      md-sys-color-surface-container-highest: *dew_l
-      md-sys-color-on-surface: *canopy_l
-      md-sys-color-secondary: *ember_l
-      md-sys-color-on-secondary: "#ffffff"
-      md-sys-color-error: *err_l
-      md-sys-color-on-error: "#ffffff"
-
-      # ── HA color system (ha-color-*) — newer UI surfaces ──
-      # Variants: loud (filled bold) / normal (filled standard) / quiet
-      # (subtle/outline); states: resting / hover / active.
-      # Used heavily by the automation editor, action chips, integration
-      # cards, and modern dialog buttons.
-
-      # Primary fills
-      ha-color-fill-primary-loud-resting: *fern_l
-      ha-color-fill-primary-loud-hover: *fern_deep_l
-      ha-color-fill-primary-loud-active: *fern_deep_l
-      ha-color-fill-primary-normal-resting: *fern_l
-      ha-color-fill-primary-normal-hover: *fern_deep_l
-      ha-color-fill-primary-normal-active: *fern_deep_l
-      ha-color-fill-primary-quiet-resting: *dew_l
-      ha-color-fill-primary-quiet-hover: *fern_mid_l
-      ha-color-fill-primary-quiet-active: *fern_mid_l
-
-      # Neutral fills (chips, neutral buttons)
-      ha-color-fill-neutral-loud-resting: *bark_l
-      ha-color-fill-neutral-loud-hover: *canopy_l
-      ha-color-fill-neutral-normal-resting: *mc_l
-      ha-color-fill-neutral-normal-hover: *dew_l
-      ha-color-fill-neutral-normal-active: *fern_mid_l
-      ha-color-fill-neutral-quiet-resting: *ff_l
-      ha-color-fill-neutral-quiet-hover: *mc_l
-
-      # Danger fills (destructive actions)
-      ha-color-fill-danger-loud-resting: *err_l
-      ha-color-fill-danger-loud-hover: "#8a3030"
-      ha-color-fill-danger-normal-resting: *err_l
-      ha-color-fill-danger-normal-hover: "#8a3030"
-      ha-color-fill-danger-quiet-resting: *dew_l
-      ha-color-fill-danger-quiet-hover: "#e8c8c8"
-
-      # Success fills
-      ha-color-fill-success-loud-resting: *fern_l
-      ha-color-fill-success-loud-hover: *fern_deep_l
-      ha-color-fill-success-loud-active: *fern_deep_l
-      ha-color-fill-success-normal-resting: *fern_l
-      ha-color-fill-success-normal-hover: *fern_deep_l
-      ha-color-fill-success-normal-active: *fern_deep_l
-
-      # Disabled fills
-      ha-color-fill-disabled-loud-resting: *dew_l
-      ha-color-fill-disabled-normal-resting: *dew_l
-      ha-color-fill-disabled-normal-active: *dew_l
-
-      # Text/icon "on" colors (what goes on top of fills)
-      ha-color-on-primary-loud: "#ffffff"
-      ha-color-on-primary-normal: "#ffffff"
-      ha-color-on-neutral-normal: *canopy_l
-      ha-color-on-neutral-quiet: *bark_l
-      ha-color-on-danger-loud: "#ffffff"
-      ha-color-on-danger-normal: "#ffffff"
-      ha-color-on-danger-quiet: *err_l
-      ha-color-on-disabled: *dis_l
-      ha-color-on-disabled-loud: *dis_l
-      ha-color-on-disabled-normal: *dis_l
-      ha-color-on-disabled-quiet: *dis_l
-
-      # Borders
-      ha-color-border-neutral-loud: *bark_l
-      ha-color-border-neutral-normal: *dew_l
-      ha-color-border-neutral-quiet: *dew_l
-
-      # Surfaces and text
-      ha-color-surface-default: *mc_l
-      ha-color-text-secondary: *bark_l
-
-      # Form backgrounds
-      ha-color-form-background: *ff_l
-      ha-color-form-background-hover: *mc_l
-      ha-color-form-background-disabled: *dew_l
-
-      # ── Icon and MD3 surface colors ──
-      # We DON'T set icon-primary-color — letting it cascade prevents
-      # contrast issues in menus/dropdowns where icons sit on light surfaces.
-      # The MD3 surface variables below cover dropdown/menu item rendering.
-
-      # ── Web Awesome (wa-color-*) — newest UI ──
-      #
-      # WA uses a two-tier color system. Shadow DOM reads GENERIC tokens
-      # (--wa-color-on-normal). The host element rewrites those generic
-      # tokens to GROUP-SPECIFIC ones based on its variant attribute:
-      #
-      #   wa-button[variant="brand"] {
-      #     --wa-color-on-normal: var(--wa-color-brand-on-normal);
-      #   }
-      #
-      # If a group-specific token is unset, it falls back to WA defaults
-      # (white-ish on light mode → white-on-white text bug). We set BOTH
-      # the group-specific tokens AND the generic tokens as a safety net.
-
-      # Generic (group-less) tokens — fallback when no variant matches
-      # and a defensive layer at :root scope.
-      wa-color-on-loud: "#ffffff"
-      wa-color-on-normal: *canopy_l
-      wa-color-on-quiet: *fern_l
-      wa-color-fill-loud: *fern_l
-      wa-color-fill-normal: *mc_l
-      wa-color-fill-quiet: *dew_l
-
-      # Brand group (primary-action buttons, links, etc.)
-      wa-color-brand-fill-loud: *fern_l
-      wa-color-brand-fill-normal: *mc_l
-      wa-color-brand-fill-quiet: *dew_l
-      wa-color-brand-on-loud: "#ffffff"
-      wa-color-brand-on-normal: *canopy_l
-      wa-color-brand-on-quiet: *fern_l
-      wa-color-brand-border-loud: *fern_deep_l
-      wa-color-brand-border-normal: *fern_l
-      wa-color-brand-border-quiet: *dew_l
-
-      # Neutral group (default for unspecified variants)
-      wa-color-neutral-fill-loud: *bark_l
-      wa-color-neutral-fill-normal: *mc_l
-      wa-color-neutral-fill-quiet: *ff_l
-      wa-color-neutral-on-loud: "#ffffff"
-      wa-color-neutral-on-normal: *canopy_l
-      wa-color-neutral-on-quiet: *bark_l
-      wa-color-neutral-border-loud: *bark_l
-      wa-color-neutral-border-normal: *dew_l
-      wa-color-neutral-border-quiet: *dew_l
-
-      # Success group
-      wa-color-success-fill-loud: *fern_l
-      wa-color-success-fill-normal: *mc_l
-      wa-color-success-fill-quiet: *dew_l
-      wa-color-success-on-loud: "#ffffff"
-      wa-color-success-on-normal: *canopy_l
-      wa-color-success-on-quiet: *fern_l
-
-      # Warning group
-      wa-color-warning-fill-loud: *ember_l
-      wa-color-warning-fill-normal: *mc_l
-      wa-color-warning-fill-quiet: *dew_l
-      wa-color-warning-on-loud: "#ffffff"
-      wa-color-warning-on-normal: *canopy_l
-      wa-color-warning-on-quiet: *ember_l
-
-      # Danger group
-      wa-color-danger-fill-loud: *err_l
-      wa-color-danger-fill-normal: *mc_l
-      wa-color-danger-fill-quiet: *dew_l
-      wa-color-danger-on-loud: "#ffffff"
-      wa-color-danger-on-normal: *canopy_l
-      wa-color-danger-on-quiet: *err_l
-
-      # Foundational text/surface tokens (used when no variant context)
-      wa-color-text-normal: *canopy_l
-      wa-color-text-quiet: *bark_l
-      wa-color-text-link: *fern_l
-      wa-color-surface-default: *mc_l
-      wa-color-surface-raised: *ff_l
-      wa-color-surface-lowered: *dew_l
-      wa-form-control-value-color: *canopy_l
-
-
-    # ═══════════════════════════════════════════════════
-    #                 DARK MODE
-    # ═══════════════════════════════════════════════════
     dark:
-      # ── Backgrounds ──
-      primary-background-color: *ff_d
-      secondary-background-color: *mc_d
-      card-background-color: *mc_d
-      divider-color: *dew_d
+      # Surfaces
+      primary-background-color: "#111912"
+      secondary-background-color: "#172219"
+      card-background-color: "#1c271d"
+      ha-card-background: "#1c271d"
+      ha-card-border-color: "#314233"
+      ha-card-box-shadow: "0 2px 14px rgba(0, 0, 0, 0.35)"
+      divider-color: "#314233"
 
-      # ── Sidebar ──
-      sidebar-background-color: *fern_deep_d
-      sidebar-text-color: "#f0f5ee"
-      sidebar-icon-color: "#c2e0c8"
+      # Text
+      primary-text-color: "#e2ecdd"
+      secondary-text-color: "#a9b9a3"
+      disabled-text-color: "#66765f"
+      text-primary-color: "#0b1710"        # dark text on the light-green primary
+
+      # Brand
+      primary-color: "#88c9a3"
+      dark-primary-color: "#579672"
+      light-primary-color: "#cce6d6"
+      accent-color: "#ec9255"
+
+      # Semantic
+      success-color: "#8fca7e"
+      warning-color: "#e5b24f"
+      error-color: "#ec8a7a"
+      info-color: "#85b9dc"
+
+      # Sidebar + header
+      sidebar-background-color: "#172219"
+      sidebar-text-color: "#e2ecdd"
+      sidebar-icon-color: "#a9b9a3"
+      sidebar-selected-background-color: "#274132"
       sidebar-selected-text-color: "#ffffff"
-      sidebar-selected-icon-color: *canopy_d
-      sidebar-selected-background-color: "#3a6447"
-      sidebar-border-color: "#3a6447"
-      scrollbar-thumb-color: *fern_d
+      sidebar-selected-icon-color: "#88c9a3"
+      app-header-background-color: "#172219"
+      app-header-text-color: "#e2ecdd"
+      app-header-edit-background-color: "#323831"
 
-      # ── Header / Toolbar ──
-      app-header-background-color: *fern_deep_d
-      app-header-text-color: "#f0f5ee"
-      app-header-selection-bar-color: *ember_d
-      app-header-edit-background-color: "#3a6447"
-      app-toolbar-text-color: "#f0f5ee"
+      # Entity state colours
+      state-icon-color: "#88c9a3"
+      state-light-active-color: "#ec9255"
+      state-climate-cool-color: "#85b9dc"
+      state-climate-heat-color: "#ec9255"
+      state-climate-dry-color: "#e5b24f"
+      state-climate-auto-color: "#88c9a3"
+      state-climate-heat_cool-color: "#88c9a3"
+      state-climate-fan_only-color: "#949a92"
 
-      # ── Primary & accent ──
-      primary-color: *fern_d
-      accent-color: *ember_d
-      light-primary-color: *fern_mid_d
-      dark-primary-color: *fern_deep_d
-
-      # ── RGB forms ──
-      rgb-primary-color: "122, 170, 136"
-      rgb-accent-color: "212, 122, 58"
-      rgb-primary-text-color: "221, 236, 213"
-      rgb-secondary-text-color: "143, 168, 135"
-      rgb-text-primary-color: "221, 236, 213"
-      rgb-card-background-color: "28, 43, 30"
-      rgb-state-icon-color: "122, 170, 136"
-
-      # ── Text ──
-      primary-text-color: *canopy_d
-      secondary-text-color: *bark_d
-      text-primary-color: *canopy_d
-      disabled-text-color: *dis_d
-      text-accent-color: *ember_d
-
-      # ── Switches ──
-      switch-checked-color: *fern_d
-      switch-checked-button-color: *mc_d
-      switch-checked-track-color: *fern_deep_d
-      switch-unchecked-color: *dis_d
-      switch-unchecked-button-color: *bark_d
-      switch-unchecked-track-color: *dew_d
-
-      # ── Sliders ──
-      slider-color: *fern_d
-      slider-secondary-color: *dew_d
-      slider-bar-color: *dew_d
-
-      # ── Cards ──
-      ha-card-background: *mc_d
-      ha-card-border-color: *dew_d
-      ha-card-border-width: "1px"
-      ha-card-border-radius: "20px"
-      ha-card-box-shadow: "0 2px 16px rgba(0,0,0,0.3)"
-      ha-card-header-color: *canopy_d
-
-      # ── Inputs ──
-      input-background-color: *mc_d
-      input-fill-color: *mc_d
-      input-ink-color: *canopy_d
-      input-label-ink-color: *bark_d
-      input-idle-line-color: *dew_d
-      input-hover-line-color: *fern_d
-      input-focused-color: *fern_d
-      input-focused-label-color: *fern_d
-      input-focused-line-color: *fern_d
-      input-disabled-fill-color: *ff_d
-      input-disabled-ink-color: *dis_d
-      input-dropdown-icon-color: *bark_d
-
-      # ── States ──
-      success-color: *fern_d
-      warning-color: *ember_d
-      error-color: *err_d
-      info-color: *fern_mid_d
-
-      # ── Per-domain state colors ──
-      state-icon-color: *fern_d
-      state-icon-active-color: *ember_d
-      state-icon-unavailable-color: *dis_d
-      state-light-active-color: *ember_d
-      state-switch-active-color: *fern_d
-      state-binary_sensor-active-color: *fern_d
-      state-cover-active-color: *fern_d
-      state-fan-active-color: *fern_d
-      state-climate-heating-color: *ember_d
-      state-climate-cooling-color: *fern_mid_d
-      state-climate-drying-color: *amber_d
-      state-climate-idle-color: *dis_d
-      state-media_player-active-color: *fern_d
-      state-vacuum-active-color: *fern_d
-      state-person-home-color: *fern_d
-      state-person-not_home-color: *bark_d
-      state-update-installing-color: *amber_d
-
-      # ── History graphs ──
-      history-fill-color: *fern_d
-      history-line-color: *fern_d
-      state-history-fill-color: *fern_d
-      state-history-line-color: *fern_d
-      state-on-color: *fern_d
-      state-off-color: *dis_d
-      state-unavailable-color: *dew_d
-
-      # ── Chart palette ──
-      graph-color-1: *fern_d
-      graph-color-2: *ember_d
-      graph-color-3: *amber_d
-      graph-color-4: *fern_deep_d
-      graph-color-5: *bark_d
-      graph-color-6: *err_d
-      graph-color-7: *fern_mid_d
-      graph-color-8: *canopy_d
-
-      # ── Energy ──
-      energy-grid-consumption-color: *ember_d
-      energy-grid-return-color: *fern_d
-      energy-solar-color: *amber_d
-      energy-battery-in-color: *fern_deep_d
-      energy-battery-out-color: *fern_mid_d
-      energy-non-fossil-color: *fern_d
-      energy-gas-color: *err_d
-      energy-water-color: *fern_mid_d
-
-      # ── Mushroom state mappings ──
-      mush-rgb-state-fan: "var(--rgb-primary-color)"
-      mush-rgb-state-light: "var(--mush-rgb-orange)"
-      mush-rgb-state-entity: "var(--rgb-primary-color)"
-      mush-rgb-state-switch: "var(--rgb-primary-color)"
-      mush-rgb-state-cover-open: "var(--rgb-primary-color)"
-      mush-rgb-state-cover-closed: "var(--mush-rgb-disabled)"
-      mush-rgb-state-person-home: "var(--rgb-primary-color)"
-      mush-rgb-state-person-not-home: "var(--mush-rgb-red)"
-      mush-rgb-state-person-zone: "var(--rgb-accent-color)"
-      mush-rgb-state-person-unknown: "var(--mush-rgb-grey)"
-      mush-rgb-state-alarm-disarmed: "var(--rgb-primary-color)"
-      mush-rgb-state-alarm-armed: "var(--mush-rgb-orange)"
-      mush-rgb-state-alarm-triggered: "var(--mush-rgb-red)"
-      mush-rgb-state-climate-heat: "var(--mush-rgb-deep-orange)"
-      mush-rgb-state-climate-cool: "var(--rgb-primary-color)"
-      mush-rgb-state-climate-auto: "var(--rgb-primary-color)"
-      mush-rgb-state-climate-heat-cool: "var(--rgb-primary-color)"
-      mush-rgb-state-climate-dry: "var(--mush-rgb-amber)"
-      mush-rgb-state-climate-fan-only: "var(--mush-rgb-grey)"
-      mush-rgb-state-climate-idle: "var(--mush-rgb-grey)"
-      mush-rgb-state-climate-off: "var(--mush-rgb-disabled)"
-      mush-rgb-info: "var(--rgb-primary-color)"
-      mush-rgb-success: "var(--mush-rgb-green)"
-      mush-rgb-warning: "var(--mush-rgb-orange)"
-      mush-rgb-danger: "var(--mush-rgb-red)"
-      mush-rgb-disabled: "111, 111, 111"
-
-      # ── MDC ──
-      mdc-theme-primary: *fern_d
-      mdc-theme-surface: *mc_d
-      mdc-theme-on-surface: *canopy_d
-      mdc-theme-background: *ff_d
-      mdc-theme-text-primary-on-background: *canopy_d
-      mdc-theme-text-secondary-on-background: *bark_d
-      mdc-theme-text-hint-on-background: *bark_d
-      mdc-theme-text-disabled-on-background: *dis_d
-      mdc-theme-text-icon-on-background: *bark_d
-      mdc-select-fill-color: *mc_d
-      mdc-select-ink-color: *canopy_d
-      mdc-select-label-ink-color: *bark_d
-      mdc-select-idle-line-color: *dew_d
-      mdc-select-dropdown-icon-color: *bark_d
-      mdc-tab-color-default: *bark_d
-      mdc-tab-text-label-color-default: *bark_d
-      mdc-text-field-fill-color: *mc_d
-      mdc-text-field-ink-color: *canopy_d
-
-      # ── MD3 fallback ──
-      md-sys-color-primary: *fern_d
-      md-sys-color-on-primary: *mc_d
-      md-sys-color-surface: *mc_d
-      md-sys-color-surface-container: *mc_d
-      md-sys-color-surface-container-high: *ff_d
-      md-sys-color-surface-container-highest: *dew_d
-      md-sys-color-on-surface: *canopy_d
-      md-sys-color-secondary: *ember_d
-      md-sys-color-on-secondary: "#ffffff"
-      md-sys-color-error: *err_d
-      md-sys-color-on-error: "#ffffff"
-
-      # ── HA color system ──
-      ha-color-fill-primary-loud-resting: *fern_d
-      ha-color-fill-primary-loud-hover: *fern_mid_d
-      ha-color-fill-primary-loud-active: *fern_mid_d
-      ha-color-fill-primary-normal-resting: *fern_d
-      ha-color-fill-primary-normal-hover: *fern_mid_d
-      ha-color-fill-primary-normal-active: *fern_mid_d
-      ha-color-fill-primary-quiet-resting: *fern_deep_d
-      ha-color-fill-primary-quiet-hover: *fern_d
-      ha-color-fill-primary-quiet-active: *fern_d
-
-      ha-color-fill-neutral-loud-resting: *bark_d
-      ha-color-fill-neutral-loud-hover: *canopy_d
-      ha-color-fill-neutral-normal-resting: *mc_d
-      ha-color-fill-neutral-normal-hover: *dew_d
-      ha-color-fill-neutral-normal-active: *fern_d
-      ha-color-fill-neutral-quiet-resting: *ff_d
-      ha-color-fill-neutral-quiet-hover: *mc_d
-
-      ha-color-fill-danger-loud-resting: *err_d
-      ha-color-fill-danger-loud-hover: "#d07070"
-      ha-color-fill-danger-normal-resting: *err_d
-      ha-color-fill-danger-normal-hover: "#d07070"
-      ha-color-fill-danger-quiet-resting: *dew_d
-      ha-color-fill-danger-quiet-hover: "#3d2828"
-
-      ha-color-fill-success-loud-resting: *fern_d
-      ha-color-fill-success-loud-hover: *fern_mid_d
-      ha-color-fill-success-loud-active: *fern_mid_d
-      ha-color-fill-success-normal-resting: *fern_d
-      ha-color-fill-success-normal-hover: *fern_mid_d
-      ha-color-fill-success-normal-active: *fern_mid_d
-
-      ha-color-fill-disabled-loud-resting: *dew_d
-      ha-color-fill-disabled-normal-resting: *dew_d
-      ha-color-fill-disabled-normal-active: *dew_d
-
-      ha-color-on-primary-loud: *mc_d
-      ha-color-on-primary-normal: *mc_d
-      ha-color-on-neutral-normal: *canopy_d
-      ha-color-on-neutral-quiet: *bark_d
-      ha-color-on-danger-loud: "#ffffff"
-      ha-color-on-danger-normal: "#ffffff"
-      ha-color-on-danger-quiet: *err_d
-      ha-color-on-disabled: *dis_d
-      ha-color-on-disabled-loud: *dis_d
-      ha-color-on-disabled-normal: *dis_d
-      ha-color-on-disabled-quiet: *dis_d
-
-      ha-color-border-neutral-loud: *bark_d
-      ha-color-border-neutral-normal: *dew_d
-      ha-color-border-neutral-quiet: *dew_d
-
-      ha-color-surface-default: *mc_d
-      ha-color-text-secondary: *bark_d
-
-      ha-color-form-background: *ff_d
-      ha-color-form-background-hover: *mc_d
-      ha-color-form-background-disabled: *dew_d
-
-      # icon-primary-color left to cascade — see light mode comment.
-
-      # ── Web Awesome — same two-tier structure as light mode ──
-      # See comment block in light mode for the rationale.
-
-      # Generic (group-less) tokens
-      wa-color-on-loud: *mc_d
-      wa-color-on-normal: *canopy_d
-      wa-color-on-quiet: *fern_d
-      wa-color-fill-loud: *fern_d
-      wa-color-fill-normal: *mc_d
-      wa-color-fill-quiet: *dew_d
-
-      # Brand group
-      wa-color-brand-fill-loud: *fern_d
-      wa-color-brand-fill-normal: *mc_d
-      wa-color-brand-fill-quiet: *dew_d
-      wa-color-brand-on-loud: *mc_d
-      wa-color-brand-on-normal: *canopy_d
-      wa-color-brand-on-quiet: *fern_d
-      wa-color-brand-border-loud: *fern_mid_d
-      wa-color-brand-border-normal: *fern_d
-      wa-color-brand-border-quiet: *dew_d
-
-      # Neutral group
-      wa-color-neutral-fill-loud: *bark_d
-      wa-color-neutral-fill-normal: *mc_d
-      wa-color-neutral-fill-quiet: *ff_d
-      wa-color-neutral-on-loud: *mc_d
-      wa-color-neutral-on-normal: *canopy_d
-      wa-color-neutral-on-quiet: *bark_d
-      wa-color-neutral-border-loud: *bark_d
-      wa-color-neutral-border-normal: *dew_d
-      wa-color-neutral-border-quiet: *dew_d
-
-      # Success group
-      wa-color-success-fill-loud: *fern_d
-      wa-color-success-fill-normal: *mc_d
-      wa-color-success-fill-quiet: *dew_d
-      wa-color-success-on-loud: *mc_d
-      wa-color-success-on-normal: *canopy_d
-      wa-color-success-on-quiet: *fern_d
-
-      # Warning group
-      wa-color-warning-fill-loud: *ember_d
-      wa-color-warning-fill-normal: *mc_d
-      wa-color-warning-fill-quiet: *dew_d
-      wa-color-warning-on-loud: "#ffffff"
-      wa-color-warning-on-normal: *canopy_d
-      wa-color-warning-on-quiet: *ember_d
-
-      # Danger group
-      wa-color-danger-fill-loud: *err_d
-      wa-color-danger-fill-normal: *mc_d
-      wa-color-danger-fill-quiet: *dew_d
-      wa-color-danger-on-loud: "#ffffff"
-      wa-color-danger-on-normal: *canopy_d
-      wa-color-danger-on-quiet: *err_d
-
-      # Foundational text/surface tokens
-      wa-color-text-normal: *canopy_d
-      wa-color-text-quiet: *bark_d
-      wa-color-text-link: *fern_d
-      wa-color-surface-default: *mc_d
-      wa-color-surface-raised: *ff_d
-      wa-color-surface-lowered: *dew_d
-      wa-form-control-value-color: *canopy_d
+      # Charts + energy
+      graph-color-1: "#88c9a3"
+      graph-color-2: "#ec9255"
+      graph-color-3: "#85b9dc"
+      graph-color-4: "#e5b24f"
+      graph-color-5: "#adb3ab"
+      energy-grid-consumption-color: "#ec9255"
+      energy-grid-return-color: "#88c9a3"
+      energy-solar-color: "#e5b24f"

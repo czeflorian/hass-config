@@ -1,133 +1,75 @@
 # DESIGN
 
-Architectural decisions and the reasoning behind them. Read this before
-making structural changes.
+The decisions behind this config. Keep this file in sync with the code.
 
 ## North star
 
-**Logic in the backend, display in the dashboard.** Anywhere the dashboard
-makes a decision based on values (thresholds, state mapping, color choice),
-that decision belongs in a template sensor. The dashboard reads the result
-and renders it. This keeps dashboard YAML declarative and lets us reuse
-display patterns via `decluttering-card` templates.
-
-The smell to watch for: multi-line Jinja inside `icon_color:` or `secondary:`
-on a card. If you see that, the logic should probably move to a template
-sensor.
+**Logic in the backend, display in the dashboard.** If a card has to decide
+something from a value (a threshold, a state mapping, a colour), that decision
+belongs in a template sensor in `packages/`. The dashboard shows the result.
 
 ## Status vocabulary
 
-Every `*_status` template sensor emits one of these strings. The
-`status_tile` family of decluttering templates maps them to colors:
+Every `*_status` sensor emits one of these words. The `status_tile` and
+`status_text_tile` decluttering templates map each word to a theme colour:
 
-| Status | Color (var) | Use for |
-|--------|-------------|---------|
-| `good` | `--success-color` | Healthy, in-range |
-| `active` | `--success-color` | Running, on, doing its job |
-| `moderate` | `--warning-color` | Edge of acceptable, needs attention |
-| `poor` | `--error-color` | Out of range |
-| `low` | `--error-color` | Resource depleted (battery, ink) |
-| `hazardous` | `--error-color` | Dangerous (extreme PM2.5) |
-| `idle` | `--secondary-text-color` | Off, standby, nothing happening |
-| `unavailable` | `--disabled-text-color` | Sensor dead/missing |
+| Status | Colour | Use for |
+|--------|--------|---------|
+| `good`, `active` | `--success-color` | In range; running |
+| `moderate` | `--warning-color` | Needs attention |
+| `poor`, `low`, `hazardous` | `--error-color` | Out of range; depleted; dangerous |
+| `idle` | `--secondary-text-color` | Off or standby |
+| `unavailable` (or anything else) | `--disabled-text-color` | Source missing |
 
-When adding a new status sensor, normalize to this vocabulary. Don't invent
-new states unless genuinely needed (and if you do, extend the templates).
+A status sensor that needs display text exposes a `text` attribute, which
+`status_text_tile` shows (`state_content: text`). Threshold macros shared by
+several sensors live in `custom_templates/status.jinja`.
 
-## File organization
+Check for missing data with `has_value()` or `| float(none)` before doing any
+maths. Never fall back to `float(0)` for display data, because that shows 0 in
+green instead of "unavailable".
 
-```
-packages/                # template sensors, helpers, binary sensors
-  status_sensors.yaml    # all the *_status sensors used by the dashboard
-  shade_automation.yaml  # shade-specific helpers + sensors
+## Dashboards
 
-automations.yaml         # all automations
-scripts.yaml             # all scripts
-configuration.yaml       # entry point, includes everything
-
-dashboards/home/         # the home dashboard
-  home.yaml              # view definition, includes sections
-  decluttering_templates.yaml  # reusable card patterns
-  sections/              # per-area dashboard files
-```
-
-## Decluttering templates
-
-Three templates handle ~95% of state-aware tiles:
-
-- **`status_tile`** — Use when the displayed value is the entity's raw state
-  with optional unit suffix. Color comes from a separate `*_status` sensor.
-
-- **`status_tile_attr`** — Use when one status sensor encodes everything:
-  state value drives the color, `text` and `icon` attributes drive the
-  display. Good for state-machine entities (washing machine, plug).
-
-- **`status_tile_text`** — Use when secondary text is custom-formatted but
-  the color still comes from a status sensor. Good for cards combining
-  multiple sensors into one display string (e.g. "Black: 80% · Color: 75%").
-
-There's also `plain_tile` for raw values without status logic, and domain-
-specific composites: `light_tile`, `cover_tile`, `air_quality_block`,
-`smart_plug_block`.
-
-## Automation patterns
-
-### Manual override detection
-
-We DO NOT use `trigger.to_state.context.parent_id` to distinguish
-automation-initiated changes from user-initiated ones. That pattern is
-fragile and broke in HA 2025.7+.
-
-Instead, an automation that commands a device:
-1. Sets `input_boolean.<feature>_automation_moving = on`
-2. Issues the command
-3. Delays 30 seconds (covers settle, devices report final state)
-4. Sets the moving flag back to off
-
-The detection automation only fires when the moving flag is off. Bulletproof.
-
-### Status sensor template
-
-```yaml
-- name: "Foo Status"
-  unique_id: foo_status
-  state: >
-    {% set v = states('sensor.foo') %}
-    {% if v in ['unknown', 'unavailable', 'none'] %} unavailable
-    {% else %}
-      {% set v = v | float %}
-      {% if v < 30 %} good
-      {% elif v < 60 %} moderate
-      {% else %} poor
-      {% endif %}
-    {% endif %}
-```
-
-Always check `unavailable`/`unknown`/`none` BEFORE doing arithmetic. Never
-use `int(0)` or `float(0)` as a fallback for missing data — that lies.
+- **Native cards first.** Use tile (with features), heading and markdown
+  cards. Mushroom was removed in Nov 2026 because native tiles now cover
+  everything it was used for.
+- **The only custom cards** are decluttering-card and card-mod. Both are used
+  together for one job: colouring a tile by a status sensor (`--tile-color`).
+- **Sections grid:** a section has 12 columns, or 24 with `column_span: 2`.
+  Tiles default to 6. decluttering-card has no size of its own, so every
+  instance needs `grid_options:`.
+- **No per-card styling.** The theme sets the card radius, border and
+  background. Don't add card_mod blocks for looks.
 
 ## Theme
 
-Misty Forest defines a comprehensive set of HA core variables (~130 per
-mode) with named YAML anchors at the top. Color the dashboard by referencing
-standard HA semantic variables (`--success-color`, `--warning-color`,
-`--error-color`, `--info-color`) rather than hardcoded hex.
+See the header of `themes/misty_forest.yaml`. In short: HA's newer
+components read the `--ha-color-{primary,neutral,orange}-05…95` palette, not
+`primary-color`, so the theme overrides that palette and a small set of
+classic variables. Never pin individual `ha-color-fill-*`, `wa-*`, `mdc-*` or
+`md-sys-*` tokens, and never hand-write `rgb-*` values.
 
-The theme also remaps `mush-rgb-blue` to teal — when a Mushroom card is
-configured with `icon_color: blue`, it picks up the warm teal instead of
-HA's default blue. This avoids the cool-blue-vs-warm-palette clash.
+## Automations
 
-## What's deliberately NOT done
-
-- **Multi-file automation directories.** Keeps GUI editability. (Note: the
-  user is moving to full YAML control as of v8 — see migration plan.)
-- **Frontend module CSS injection.** Brittle, breaks on HA updates.
-- **Cross-instance Thread credential restore.** Documented in README — it's
-  a Matter limitation, not something we can fix here.
+- YAML automations in `automations/` (read-only in the UI). `automations.yaml`
+  stays included so the UI editor can still create automations.
+- **Manual-override detection (blinds):** ESPSomfy-RTS events carry
+  `source: remote` for physical remote presses and `source: internal` for HA
+  commands, so no "automation is moving" flags or context tricks are needed.
+- **One RF transmitter:** all blind commands come from a single automation or
+  script, 1 s apart, never from several automations racing each other.
+- **AC safety:** `binary_sensor.ac_running` (climate mode OR plug power) is
+  the single source of truth. The left living-room blind never moves while it
+  is on, because the coolant hose runs through that window.
+- **Remotes:** BILRESA controls use the IKEA BILRESA integration's GUI
+  bindings (see README). Only actions a binding can't do (running scripts)
+  get a YAML automation, and that automation uses the integration's
+  `ikea_bilresa.*` triggers rather than raw event-entity state triggers.
 
 ## Things on the radar
 
-- BILRESA double-press / long-press bindings (currently single-press only)
-- Mobile-optimized layout (currently desktop-first)
-- Phantom-trigger filtering on cover override detection (only an issue if
-  observed in practice — don't preemptively complicate)
+- Mobile layout check of the native-tile dashboards.
+- The core Matter MultiPressOngoing fix
+  ([core#159035](https://github.com/home-assistant/core/issues/159035)). If
+  it lands, re-check whether ha-ikea-bilresa is still needed.

@@ -7,31 +7,63 @@ type: grid
 column_span: 1
 cards:
   # ---- Kitchen (group only) ----
-  - type: custom:decluttering-card
-    template: section_title
-    variables:
-      - title: Kitchen
+  - type: heading
+    heading: Kitchen
 
-  - type: custom:decluttering-card
-    template: light_tile
-    variables:
-      - entity: light.kitchen_lights
-      - name: Kitchen
+  - type: tile
+    entity: light.kitchen_lights
+    name: Kitchen
+    grid_options:
+      columns: full
+    tap_action:
+      action: toggle
+    features:
+      - type: light-brightness
 
   # ---- Bedroom (group only) ----
-  - type: custom:decluttering-card
-    template: section_title
-    variables:
-      - title: Bedroom
+  - type: heading
+    heading: Bedroom
+
+  - type: tile
+    entity: light.bedroom_lights
+    name: Bedroom
+    grid_options:
+      columns: full
+    tap_action:
+      action: toggle
+    features:
+      - type: light-brightness
+
+  # ---- Air quality ----
+  - type: heading
+    heading: Air quality
+    heading_style: subtitle
 
   - type: custom:decluttering-card
-    template: light_tile
+    template: status_tile
+    grid_options: {columns: 6}
     variables:
-      - entity: light.bedroom_lights
-      - name: Bedroom
-
+      - entity: sensor.alpstuga_bedroom_pm2_5
+      - status_entity: sensor.bedroom_aqi_status
+      - name: PM2.5
+      - icon: mdi:dots-circle
   - type: custom:decluttering-card
-    template: air_quality_block
+    template: status_tile
+    grid_options: {columns: 6}
     variables:
-      - prefix: alpstuga_bedroom
-      - prefix_clean: bedroom
+      - entity: sensor.alpstuga_bedroom_carbon_dioxide
+      - status_entity: sensor.bedroom_co2_status
+      - name: CO₂
+      - icon: mdi:molecule-co2
+  - type: custom:decluttering-card
+    template: status_tile
+    grid_options: {columns: 6}
+    variables:
+      - entity: sensor.alpstuga_bedroom_humidity
+      - status_entity: sensor.bedroom_humidity_status
+      - name: Humidity
+      - icon: mdi:water-percent
+  - type: tile
+    entity: sensor.alpstuga_bedroom_temperature
+    name: Temperature
+    icon: mdi:thermometer

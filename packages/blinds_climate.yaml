@@ -1,17 +1,9 @@
 # =============================================================================
-#  Blinds + climate control — sensors & scripts
-#
-#  Automations live in automations/blinds_climate.yaml.
-#
-#  Manual-override flags are defined in packages/shade_automation.yaml:
-#    - input_boolean.shades_manual_override_bedroom
-#    - input_boolean.shades_manual_override_living_room
+#  Blinds — decision sensors, override flags, dashboard status, scripts
+#  Automations: automations/blinds_climate.yaml
 # =============================================================================
 
-# -----------------------------------------------------------------------------
-# Decision sensors — threshold platform
-# Yields: binary_sensor.wind_unsafe, binary_sensor.radiation_high
-# -----------------------------------------------------------------------------
+# ---- Decision sensors (threshold with hysteresis) ---------------------------
 binary_sensor:
   - platform: threshold
     name: "Wind Unsafe"
@@ -25,30 +17,56 @@ binary_sensor:
     upper: 210
     hysteresis: 40  # on at ~250 W/m², off at ~170 W/m²
 
-# -----------------------------------------------------------------------------
-# Dashboard status sensors — drive the wind + solar tiles
-# -----------------------------------------------------------------------------
+# ---- Manual-override flags ---------------------------------------------------
+# Set by a physical Somfy remote press, cleared at 09:30 or via
+# script.resume_auto_blinds. No `initial:` so a flag survives an HA restart
+# and stays toggleable in the UI.
+input_boolean:
+  shades_manual_override_living_room:
+    name: Living Room shades — manual override
+    icon: mdi:hand-back-right
+  shades_manual_override_bedroom:
+    name: Bedroom shades — manual override
+    icon: mdi:hand-back-right
+
+# ---- Dashboard status sensors -----------------------------------------------
 template:
   - sensor:
       - name: "Wind Status"
         unique_id: wind_status
         state: >
-          {% if is_state('binary_sensor.wind_unsafe', 'on') %} poor
-          {% elif states('sensor.wien_donaufeld_top_wind_speed') in ['unknown', 'unavailable'] %} unavailable
+          {% if not has_value('sensor.wien_donaufeld_top_wind_speed') %} unavailable
+          {% elif is_state('binary_sensor.wind_unsafe', 'on') %} poor
           {% else %} good
           {% endif %}
 
       - name: "Solar Status"
         unique_id: solar_status
         state: >
-          {% if is_state('binary_sensor.radiation_high', 'on') %} moderate
-          {% elif states('sensor.wien_donaufeld_global_radiation') in ['unknown', 'unavailable', 'none'] %} unavailable
+          {% if not has_value('sensor.wien_donaufeld_global_radiation') %} unavailable
+          {% elif is_state('binary_sensor.radiation_high', 'on') %} moderate
           {% else %} good
           {% endif %}
 
-# -----------------------------------------------------------------------------
-# Scripts
-# -----------------------------------------------------------------------------
+      - name: "Shade Override Status"
+        unique_id: shade_override_status
+        icon: mdi:autorenew
+        state: >
+          {{ 'moderate'
+             if is_state('input_boolean.shades_manual_override_living_room', 'on')
+                or is_state('input_boolean.shades_manual_override_bedroom', 'on')
+             else 'good' }}
+        attributes:
+          text: >
+            {% set lr = is_state('input_boolean.shades_manual_override_living_room', 'on') %}
+            {% set br = is_state('input_boolean.shades_manual_override_bedroom', 'on') %}
+            {% if lr and br %} Both rooms overridden — tap to resume
+            {% elif lr %} Living room overridden — tap to resume
+            {% elif br %} Bedroom overridden — tap to resume
+            {% else %} Automatic
+            {% endif %}
+
+# ---- Scripts -----------------------------------------------------------------
 script:
   resume_auto_blinds:
     alias: Resume auto blinds

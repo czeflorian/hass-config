@@ -1,0 +1,31 @@
+{#- Threshold macros shared by the *_status template sensors (packages/).
+    Each returns one word from the status vocabulary in DESIGN.md.
+    Usage: {% from 'status.jinja' import pm25_status %}{{ pm25_status('sensor.x') }} -#}
+
+{% macro pm25_status(entity_id) -%}
+  {%- set v = states(entity_id) | float(none) -%}
+  {%- if v is none -%}unavailable
+  {%- elif v <= 9.0 -%}good
+  {%- elif v <= 35.4 -%}moderate
+  {%- elif v <= 55.4 -%}poor
+  {%- else -%}hazardous
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro co2_status(entity_id) -%}
+  {%- set v = states(entity_id) | float(none) -%}
+  {%- if v is none -%}unavailable
+  {%- elif v < 800 -%}good
+  {%- elif v < 1200 -%}moderate
+  {%- else -%}poor
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro humidity_status(entity_id) -%}
+  {%- set v = states(entity_id) | float(none) -%}
+  {%- if v is none -%}unavailable
+  {%- elif 40 <= v <= 60 -%}good
+  {%- elif 30 <= v <= 70 -%}moderate
+  {%- else -%}poor
+  {%- endif -%}
+{%- endmacro %}

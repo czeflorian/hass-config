@@ -1,22 +1,6 @@
 # =============================================================================
-#  Home Dashboard
-#
-#  Each section is in its own file. Keep this file structural — no logic.
-#
-#  Required custom cards (HACS):
-#    - mushroom
-#    - decluttering-card
-#    - card-mod
-#
-#  Required configuration.yaml entries:
-#    template: !include packages/air_quality.yaml   (or use packages)
-#    lovelace:
-#      mode: yaml
-#      resources: ...
-#      dashboards:
-#        lovelace-home:
-#          mode: yaml
-#          filename: dashboards/home/home.yaml
+#  Home dashboard — one file per section. Keep this file structural.
+#  Custom cards: decluttering-card + card-mod (status colours only).
 # =============================================================================
 
 decluttering_templates: !include decluttering_templates.yaml

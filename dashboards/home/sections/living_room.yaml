@@ -6,40 +6,69 @@
 type: grid
 column_span: 1
 cards:
-  - type: custom:mushroom-title-card
-    title: Welcome home 🌿
-    subtitle: "{{ now().strftime('%A, %d %B %Y') }}"
+  - type: markdown
+    text_only: true
+    content: |
+      ## Welcome home 🌿
+      {{ now().strftime('%A, %d %B %Y') }}
 
-  - type: horizontal-stack
-    cards:
-      - type: custom:mushroom-person-card
-        entity: person.flo
-        name: Flo
-        show_state: true
-      - type: custom:mushroom-person-card
-        entity: person.hanni
-        name: Hanni
-        show_state: true
+  - type: tile
+    entity: person.flo
+    name: Flo
+    show_entity_picture: true
+  - type: tile
+    entity: person.hanni
+    name: Hanni
+    show_entity_picture: true
 
   - type: weather-forecast
     entity: weather.forecast_home
     forecast_type: daily
 
   # ---- Lights (group only) ----
-  - type: custom:decluttering-card
-    template: section_title
-    variables:
-      - title: Living Room
+  - type: heading
+    heading: Living Room
 
-  - type: custom:decluttering-card
-    template: light_tile
-    variables:
-      - entity: light.living_room_lights
-      - name: Living Room
+  - type: tile
+    entity: light.living_room_lights
+    name: Living Room
+    grid_options:
+      columns: full
+    tap_action:
+      action: toggle
+    features:
+      - type: light-brightness
 
   # ---- Air quality ----
+  - type: heading
+    heading: Air quality
+    heading_style: subtitle
+
   - type: custom:decluttering-card
-    template: air_quality_block
+    template: status_tile
+    grid_options: {columns: 6}
     variables:
-      - prefix: alpstuga_living_room
-      - prefix_clean: living_room
+      - entity: sensor.alpstuga_living_room_pm2_5
+      - status_entity: sensor.living_room_aqi_status
+      - name: PM2.5
+      - icon: mdi:dots-circle
+  - type: custom:decluttering-card
+    template: status_tile
+    grid_options: {columns: 6}
+    variables:
+      - entity: sensor.alpstuga_living_room_carbon_dioxide
+      - status_entity: sensor.living_room_co2_status
+      - name: CO₂
+      - icon: mdi:molecule-co2
+  - type: custom:decluttering-card
+    template: status_tile
+    grid_options: {columns: 6}
+    variables:
+      - entity: sensor.alpstuga_living_room_humidity
+      - status_entity: sensor.living_room_humidity_status
+      - name: Humidity
+      - icon: mdi:water-percent
+  - type: tile
+    entity: sensor.alpstuga_living_room_temperature
+    name: Temperature
+    icon: mdi:thermometer

@@ -1,92 +1,45 @@
 # =============================================================================
-#  Section: Energy + Appliances
-#  Washing machine → Laundry dashboard.
-#  GRILLPLATS plug → Climate dashboard.
-#  Phones, shade automation → removed (on Climate dashboard).
+#  Section: Energy + Appliances (full width = 24 grid columns)
+#  Washing machine → Laundry dashboard. AC controls → Climate dashboard.
 # =============================================================================
 
 type: grid
 column_span: 2
 cards:
-  # ---- Running now (AC active) — only shown when on ----
-  - type: conditional
-    conditions:
-      - condition: or
-        conditions:
-          - condition: and
-            conditions:
-              - condition: state
-                entity: climate.living_room_klima
-                state_not: "off"
-              - condition: state
-                entity: climate.living_room_klima
-                state_not: "unavailable"
-          - condition: state
-            entity: switch.grillplats_plug
-            state: "on"
-    card:
-      type: vertical-stack
-      cards:
-        - type: custom:decluttering-card
-          template: section_title
-          variables:
-            - title: Running Now
-        - type: horizontal-stack
-          cards:
-            - type: custom:mushroom-template-card
-              primary: AC
-              secondary: >
-                {% set mode = states('climate.living_room_klima') %}
-                {% set action = state_attr('climate.living_room_klima', 'hvac_action') %}
-                {% set target = state_attr('climate.living_room_klima', 'temperature') %}
-                {% if mode in ['off', 'unavailable'] %} Off
-                {% else %} {{ action | title }} · {{ target }}°C
-                {% endif %}
-              icon: mdi:air-conditioner
-              icon_color: >
-                {% set mode = states('climate.living_room_klima') %}
-                {% set action = state_attr('climate.living_room_klima', 'hvac_action') %}
-                {% if mode in ['off', 'unavailable'] %} var(--disabled-text-color)
-                {% elif action == 'cooling' %} var(--info-color)
-                {% elif action in ['heating', 'defrosting'] %} var(--warning-color)
-                {% elif action == 'idle' %} var(--success-color)
-                {% else %} var(--secondary-text-color)
-                {% endif %}
-              entity: climate.living_room_klima
-              tap_action:
-                action: more-info
-              card_mod:
-                style: |
-                  ha-card {
-                    background: var(--card-background-color);
-                    border-radius: 20px;
-                    border: 1px solid var(--divider-color);
-                  }
-            - type: custom:decluttering-card
-              template: plain_tile
-              variables:
-                - entity: sensor.grillplats_plug_power
-                - label: AC Power
-                - icon: mdi:flash
-                - unit: " W"
-            - type: custom:decluttering-card
-              template: plain_tile
-              variables:
-                - entity: sensor.ac_session_energy
-                - label: This Session
-                - icon: mdi:lightning-bolt
-                - unit: " kWh"
+  # ---- Running now — only while the AC runs ----
+  - type: heading
+    heading: Running now
+    visibility: &ac_running
+      - condition: state
+        entity: binary_sensor.ac_running
+        state: "on"
+  - type: tile
+    entity: climate.living_room_klima
+    name: AC
+    state_content: [hvac_action, temperature]
+    grid_options: {columns: 8}
+    visibility: *ac_running
+  - type: tile
+    entity: sensor.grillplats_plug_power
+    name: AC Power
+    icon: mdi:flash
+    grid_options: {columns: 8}
+    visibility: *ac_running
+  - type: tile
+    entity: sensor.ac_session_energy
+    name: This Session
+    icon: mdi:lightning-bolt
+    grid_options: {columns: 8}
+    visibility: *ac_running
 
   # ---- Energy ----
-  - type: custom:decluttering-card
-    template: section_title
-    variables:
-      - title: Grid Usage — Last 7 Days
+  - type: heading
+    heading: Grid usage — last 7 days
 
   - type: statistics-graph
     chart_type: bar
     period: day
-    title: Daily Grid Consumption
+    title: Daily grid consumption
     entities:
       - entity: wnsm:at0010000000000000001000015255439
         name: Grid
@@ -95,22 +48,12 @@ cards:
     days_to_show: 7
 
   # ---- Devices ----
-  - type: custom:decluttering-card
-    template: section_title
-    variables:
-      - title: Devices
+  - type: heading
+    heading: Devices
 
   - type: custom:decluttering-card
-    template: status_tile_text
+    template: status_text_tile
+    grid_options: {columns: 12}
     variables:
       - status_entity: sensor.printer_ink_status
-      - label: Printer Ink
-      - icon: mdi:printer
-      - secondary: >-
-          {% set b = states('sensor.hp_envy_6000_series_black_cartridge') %}
-          {% set c = states('sensor.hp_envy_6000_series_tri_color_cartridge') %}
-          {% if b in ['unknown', 'unavailable', 'none'] or c in ['unknown', 'unavailable', 'none'] %}
-            Offline
-          {% else %}
-            Black: {{ b }}% · Color: {{ c }}%
-          {% endif %}
+      - name: Printer Ink

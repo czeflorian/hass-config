@@ -1,10 +1,6 @@
 # =============================================================================
-#  Night AC routine — helpers and script
-#
-#  After creating, set defaults in Settings → Helpers:
-#    ac_night_pulldown_temp  → 21
-#    ac_night_hold_temp      → 23
-#    ac_night_off_time       → 07:00
+#  Living-room AC (Midea, powered through the GRILLPLATS smart plug)
+#  Automation: automations/climate_ac.yaml (morning off)
 # =============================================================================
 
 input_number:
@@ -29,6 +25,50 @@ input_datetime:
     has_date: false
     has_time: true
 
+template:
+  # ---- Is the AC running? ----
+  # Two independent sources: the Midea climate entity, and the plug's power
+  # draw (> 5 W = more than standby). If BOTH are unavailable the AC can't be
+  # reporting or drawing power through the plug, so it counts as off.
+  # Used by the blinds (coolant hose runs through the left living-room window)
+  # and the dashboard.
+  - binary_sensor:
+      - name: "AC Running"
+        unique_id: ac_running
+        icon: mdi:air-conditioner
+        state: >
+          {{ states('climate.living_room_klima')
+               in ['cool', 'heat', 'dry', 'fan_only', 'auto', 'heat_cool']
+             or states('sensor.grillplats_plug_power') | float(0) > 5 }}
+
+  # ---- AC session energy ----
+  # Snapshot the plug's meter when the AC leaves "off"; the delta is the
+  # session's consumption. Trigger-based template sensors restore their state
+  # after a restart, so a restart mid-session doesn't lose the snapshot.
+  - triggers:
+      - trigger: state
+        entity_id: climate.living_room_klima
+        from: "off"
+        to: [cool, heat, dry, fan_only, auto]
+    sensor:
+      - name: "AC session start energy"
+        unique_id: ac_session_start_energy
+        unit_of_measurement: "kWh"
+        state: "{{ states('sensor.grillplats_plug_energy') | float(0) }}"
+
+  - sensor:
+      - name: "AC session energy"
+        unique_id: ac_session_energy
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state: >
+          {% if states('climate.living_room_klima') not in ['off', 'unavailable', 'unknown'] %}
+            {{ [states('sensor.grillplats_plug_energy') | float(0)
+                - states('sensor.ac_session_start_energy') | float(0), 0] | max | round(3) }}
+          {% else %}
+            0
+          {% endif %}
+
 script:
   goodnight_ac:
     alias: "Goodnight — cool then quiet hold"
@@ -48,15 +88,14 @@ script:
         target: {entity_id: climate.living_room_klima}
         data:
           temperature: "{{ states('input_number.ac_night_pulldown_temp') | float(21) }}"
-      # Wait until room reaches pull-down target, or 45 min max.
-      # float(99) default means a dead sensor falls through to quiet hold
-      # rather than running loud all night.
+      # Wait for the room to reach the pull-down target (max 45 min). A dead
+      # sensor reads 99 and falls through to the quiet hold instead of running
+      # loud all night.
       - wait_template: >
           {{ states('sensor.alpstuga_living_room_temperature') | float(99)
              <= states('input_number.ac_night_pulldown_temp') | float(21) }}
         timeout: "00:45:00"
-        continue_on_timeout: true
-      # Phase 2 — silent continuous hold for the night
+      # Phase 2 — silent hold for the night
       - action: switch.turn_on
         target: {entity_id: switch.living_room_klima_outdoor_silent_mode}
       - action: climate.set_fan_mode

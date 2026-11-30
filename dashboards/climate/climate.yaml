@@ -1,10 +1,8 @@
 # =============================================================================
-#  Climate Dashboard — AC + Blinds
-#
-#  Layout: 2 columns, 3 sections
-#    Row 1 left:  AC status context (temps, power)
-#    Row 1 right: AC controls (climate card, night routine)
-#    Row 2 full:  Blinds (outdoor context, position, resume)
+#  Climate dashboard — AC + blinds
+#    Row 1 left:  AC context (temps, power)
+#    Row 1 right: AC controls + night routine
+#    Row 2 full:  Blinds (outdoor conditions, covers, resume)
 # =============================================================================
 
 decluttering_templates: !include ../home/decluttering_templates.yaml
@@ -18,276 +16,162 @@ views:
     max_columns: 2
     sections:
 
-      # ---- AC — context (left column) -----------------------------------------
+      # ---- AC — context -------------------------------------------------------
       - type: grid
         column_span: 1
         cards:
-          - type: custom:decluttering-card
-            template: section_title
-            variables:
-              - title: Air Conditioning
+          - type: heading
+            heading: Air conditioning
 
-          # Temperatures
-          - type: horizontal-stack
-            cards:
-              - type: custom:decluttering-card
-                template: plain_tile
-                variables:
-                  - entity: sensor.living_room_klima_indoor_temperature
-                  - label: AC Sensor
-                  - icon: mdi:thermometer
-                  - unit: " °C"
-              - type: custom:decluttering-card
-                template: plain_tile
-                variables:
-                  - entity: sensor.alpstuga_living_room_temperature
-                  - label: Room Temp
-                  - icon: mdi:home-thermometer
-                  - unit: " °C"
+          - type: tile
+            entity: sensor.living_room_klima_indoor_temperature
+            name: AC sensor
+            icon: mdi:thermometer
+          - type: tile
+            entity: sensor.alpstuga_living_room_temperature
+            name: Room temp
+            icon: mdi:home-thermometer
+          - type: tile
+            entity: sensor.grillplats_plug_power
+            name: AC power
+            icon: mdi:flash
+          - type: tile
+            entity: sensor.ac_session_energy
+            name: This session
+            icon: mdi:lightning-bolt
 
-          # Power consumption this session
-          - type: horizontal-stack
-            cards:
-              - type: custom:decluttering-card
-                template: plain_tile
-                variables:
-                  - entity: sensor.grillplats_plug_power
-                  - label: AC Power
-                  - icon: mdi:flash
-                  - unit: " W"
-              - type: custom:decluttering-card
-                template: plain_tile
-                variables:
-                  - entity: sensor.ac_session_energy
-                  - label: This Session
-                  - icon: mdi:lightning-bolt
-                  - unit: " kWh"
-
-      # ---- AC — controls (right column) ---------------------------------------
+      # ---- AC — controls ------------------------------------------------------
       - type: grid
         column_span: 1
         cards:
-          - type: custom:decluttering-card
-            template: section_title
-            variables:
-              - title: Controls
+          - type: heading
+            heading: Controls
 
-          # Compact single-row — matches laundry Power card width behaviour.
-          # collapsible_controls: true keeps it one row; tap for full more-info.
-          - type: custom:mushroom-climate-card
+          - type: tile
             entity: climate.living_room_klima
             name: Living Room AC
-            show_temperature_control: true
-            hvac_modes:
-              - "off"
-              - cool
-              - heat
-              - dry
-              - fan_only
-              - auto
-            collapsible_controls: true
-            tap_action:
-              action: more-info
-            card_mod:
-              style: |
-                ha-card {
-                  background: var(--card-background-color);
-                  border-radius: 20px;
-                  border: 1px solid var(--divider-color);
-                }
+            state_content: [state, current_temperature]
+            grid_options: {columns: full}
+            features:
+              - type: climate-hvac-modes
+                style: icons
+                hvac_modes: ["off", cool, heat, dry, fan_only, auto]
+              - type: target-temperature
 
-          # Different card types (toggle vs select) → each standalone, like laundry
-          - type: custom:mushroom-entity-card
+          - type: tile
             entity: switch.living_room_klima_outdoor_silent_mode
-            name: Silent Mode
+            name: Silent mode
             icon: mdi:volume-off
             tap_action:
               action: toggle
-            card_mod:
-              style: |
-                ha-card {
-                  background: var(--card-background-color);
-                  border-radius: 20px;
-                  border: 1px solid var(--divider-color);
-                }
-
-          - type: custom:mushroom-select-card
+          - type: tile
             entity: select.living_room_klima_rate_select
-            name: Power Gear
+            name: Power gear
             icon: mdi:speedometer
-            card_mod:
-              style: |
-                ha-card {
-                  background: var(--card-background-color);
-                  border-radius: 20px;
-                  border: 1px solid var(--divider-color);
-                }
+            features:
+              - type: select-options
 
           # Night routine
-          - type: custom:decluttering-card
-            template: subsection_title
-            variables:
-              - title: Night Routine
-          - type: horizontal-stack
-            cards:
-            - type: custom:mushroom-template-card
-              primary: Goodnight
-              secondary: >
-                {% if is_state('script.goodnight_ac', 'on') %} Running…
-                {% else %} Cool then quiet hold
-                {% endif %}
-              icon: mdi:power-sleep
-              icon_color: >
-                {% if is_state('script.goodnight_ac', 'on') %} var(--info-color)
-                {% else %} var(--primary-color)
-                {% endif %}
-              tap_action:
-                action: call-service
-                service: script.goodnight_ac
-              card_mod:
-                style: |
-                  ha-card {
-                    background: var(--card-background-color);
-                    border-radius: 20px;
-                    border: 1px solid var(--divider-color);
-                  }
-            - type: custom:mushroom-entity-card
-              entity: input_datetime.ac_night_off_time
-              name: Morning off time
-              icon: mdi:alarm
-              tap_action:
-                action: more-info
-              card_mod:
-                style: |
-                  ha-card {
-                    background: var(--card-background-color);
-                    border-radius: 20px;
-                    border: 1px solid var(--divider-color);
-                  }
+          - type: heading
+            heading: Night routine
+            heading_style: subtitle
 
-          - type: conditional
-            conditions:
-              - entity: script.goodnight_ac
+          - type: tile
+            entity: script.goodnight_ac
+            name: Goodnight
+            icon: mdi:power-sleep
+            tap_action:
+              action: perform-action
+              perform_action: script.goodnight_ac
+          - type: tile
+            entity: input_datetime.ac_night_off_time
+            name: Morning off
+            icon: mdi:alarm
+
+          - type: tile
+            entity: script.goodnight_ac
+            name: Abort night routine
+            icon: mdi:stop-circle
+            color: red
+            hide_state: true
+            grid_options: {columns: full}
+            tap_action:
+              action: perform-action
+              perform_action: script.turn_off
+              target:
+                entity_id: script.goodnight_ac
+            visibility:
+              - condition: state
+                entity: script.goodnight_ac
                 state: "on"
-            card:
-              type: custom:mushroom-template-card
-              primary: Abort Night Routine
-              secondary: Stop the goodnight script
-              icon: mdi:stop-circle
-              icon_color: var(--error-color)
-              tap_action:
-                action: call-service
-                service: script.turn_off
-                target:
-                  entity_id: script.goodnight_ac
-              card_mod:
-                style: |
-                  ha-card {
-                    background: var(--card-background-color);
-                    border-radius: 20px;
-                    border: 1px solid var(--divider-color);
-                  }
 
-          # Temperature targets — buttons mode matches mushroom card height/style
-          - type: horizontal-stack
-            cards:
-              - type: custom:mushroom-number-card
-                entity: input_number.ac_night_pulldown_temp
-                name: Pull-down
-                display_mode: buttons
-                card_mod:
-                  style: |
-                    ha-card {
-                      background: var(--card-background-color);
-                      border-radius: 20px;
-                      border: 1px solid var(--divider-color);
-                    }
-              - type: custom:mushroom-number-card
-                entity: input_number.ac_night_hold_temp
-                name: Hold
-                display_mode: buttons
-                card_mod:
-                  style: |
-                    ha-card {
-                      background: var(--card-background-color);
-                      border-radius: 20px;
-                      border: 1px solid var(--divider-color);
-                    }
+          - type: tile
+            entity: input_number.ac_night_pulldown_temp
+            name: Pull-down
+            features:
+              - type: numeric-input
+                style: buttons
+          - type: tile
+            entity: input_number.ac_night_hold_temp
+            name: Hold
+            features:
+              - type: numeric-input
+                style: buttons
 
-      # ---- Blinds (full width) ------------------------------------------------
+      # ---- Blinds (full width = 24 grid columns) ------------------------------
       - type: grid
         column_span: 2
         cards:
+          - type: heading
+            heading: Blinds
+
+          # Outdoor conditions the blind automation reacts to
           - type: custom:decluttering-card
-            template: section_title
+            template: status_tile
+            grid_options: {columns: 8}
             variables:
-              - title: Blinds
+              - entity: sensor.wien_donaufeld_global_radiation
+              - status_entity: sensor.solar_status
+              - name: Solar
+              - icon: mdi:white-balance-sunny
+          - type: custom:decluttering-card
+            template: status_tile
+            grid_options: {columns: 8}
+            variables:
+              - entity: sensor.wien_donaufeld_top_wind_speed
+              - status_entity: sensor.wind_status
+              - name: Wind
+              - icon: mdi:weather-windy
+          - type: tile
+            entity: sensor.wien_donaufeld_temperature
+            name: Outside
+            icon: mdi:thermometer
+            grid_options: {columns: 8}
 
-          # Outdoor conditions — what the blind automation responds to
-          - type: horizontal-stack
-            cards:
-              - type: custom:decluttering-card
-                template: status_tile
-                variables:
-                  - entity: sensor.wien_donaufeld_global_radiation
-                  - status_entity: sensor.solar_status
-                  - label: Solar
-                  - icon: mdi:white-balance-sunny
-                  - unit: " W/m²"
-              - type: custom:decluttering-card
-                template: status_tile
-                variables:
-                  - entity: sensor.wien_donaufeld_top_wind_speed
-                  - status_entity: sensor.wind_status
-                  - label: Wind
-                  - icon: mdi:weather-windy
-                  - unit: " km/h"
-              - type: custom:decluttering-card
-                template: plain_tile
-                variables:
-                  - entity: sensor.wien_donaufeld_temperature
-                  - label: Outside
-                  - icon: mdi:thermometer
-                  - unit: " °C"
+          # Covers
+          - type: tile
+            entity: cover.bedroom
+            name: Bedroom
+            grid_options: {columns: 8}
+            features: &cover_features
+              - type: cover-open-close
+              - type: cover-position
+          - type: tile
+            entity: cover.living_room_left
+            name: LR left
+            grid_options: {columns: 8}
+            features: *cover_features
+          - type: tile
+            entity: cover.living_room_right
+            name: LR right
+            grid_options: {columns: 8}
+            features: *cover_features
 
-          # Cover positions + controls
-          - type: horizontal-stack
-            cards:
-              - type: custom:decluttering-card
-                template: cover_tile
-                variables:
-                  - entity: cover.bedroom
-                  - name: Bedroom
-              - type: custom:decluttering-card
-                template: cover_tile
-                variables:
-                  - entity: cover.living_room_left
-                  - name: LR Left
-              - type: custom:decluttering-card
-                template: cover_tile
-                variables:
-                  - entity: cover.living_room_right
-                  - name: LR Right
-
-          # Standalone card = full width on mobile
-          - type: custom:mushroom-template-card
-            primary: Resume Auto
-            secondary: "{{ states('sensor.shade_override_summary') }}"
-            icon: mdi:autorenew
-            icon_color: >
-              {% if is_state('input_boolean.shades_manual_override_living_room', 'on')
-                 or is_state('input_boolean.shades_manual_override_bedroom', 'on') %}
-                var(--warning-color)
-              {% else %}
-                var(--success-color)
-              {% endif %}
-            tap_action:
-              action: call-service
-              service: script.resume_auto_blinds
-            card_mod:
-              style: |
-                ha-card {
-                  background: var(--card-background-color);
-                  border-radius: 20px;
-                  border: 1px solid var(--divider-color);
-                }
+          - type: custom:decluttering-card
+            template: status_text_tile
+            grid_options: {columns: full}
+            variables:
+              - status_entity: sensor.shade_override_status
+              - name: Resume auto
+              - tap_action: perform-action
+              - perform_action: script.resume_auto_blinds

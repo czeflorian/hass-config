@@ -1,0 +1,47 @@
+# =============================================================================
+#  Washing machine (HomeWhiz) — dashboard status sensors
+#
+#  sensor.waschemasche_state reports: device_state_off, device_state_on
+#  (standby, ready), device_state_running, device_state_paused,
+#  device_state_time_delay_active. Keep-alive automation:
+#  automations/washing_machine.yaml.
+# =============================================================================
+
+template:
+  - sensor:
+      - name: "Washing Machine Status"
+        unique_id: washing_machine_status
+        state: >
+          {% set s = states('sensor.waschemasche_state') %}
+          {% if not has_value('sensor.waschemasche_state') %} unavailable
+          {% elif s == 'device_state_running' %} active
+          {% elif s in ['device_state_paused', 'device_state_time_delay_active'] %} moderate
+          {% else %} idle
+          {% endif %}
+        icon: >
+          {{ {'device_state_running': 'mdi:washing-machine',
+              'device_state_paused': 'mdi:pause-circle',
+              'device_state_time_delay_active': 'mdi:timer-sand',
+              'device_state_on': 'mdi:washing-machine'}
+             .get(states('sensor.waschemasche_state'), 'mdi:washing-machine-off') }}
+        attributes:
+          text: >
+            {% set s = states('sensor.waschemasche_state') %}
+            {% set prog = states('sensor.waschemasche_programme')
+                 | replace('program_', '') | replace('_', ' ') | capitalize %}
+            {% if not has_value('sensor.waschemasche_state') %} Offline
+            {% elif s == 'device_state_running' %}
+              Running — {{ prog }} — {{ states('sensor.waschemasche_remaining') }} min left
+            {% elif s == 'device_state_paused' %} Paused — {{ prog }}
+            {% elif s == 'device_state_time_delay_active' %} Delayed start — {{ prog }}
+            {% elif s == 'device_state_on' %} Ready
+            {% else %} Off
+            {% endif %}
+
+      - name: "Washing Machine Door Status"
+        unique_id: washing_machine_door_status
+        state: >
+          {% if not has_value('binary_sensor.waschemasche_door_is_open') %} unavailable
+          {% elif is_state('binary_sensor.waschemasche_door_is_open', 'on') %} moderate
+          {% else %} good
+          {% endif %}

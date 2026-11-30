@@ -113,6 +113,16 @@ views:
             icon: mdi:timer-outline
             grid_options: {columns: 6}
           - type: tile
+            entity: sensor.speedtest_download
+            name: Download
+            icon: mdi:download
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.speedtest_upload
+            name: Upload
+            icon: mdi:upload
+            grid_options: {columns: 6}
+          - type: tile
             entity: sensor.tp_link_archer_ax23_v1_connected_clients
             name: Devices online
             icon: mdi:devices

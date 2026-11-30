@@ -51,9 +51,21 @@ cards:
   - type: heading
     heading: Devices
 
+  # Real cartridge sensors (tap = ink-level graph), coloured by the shared
+  # printer_ink_status thresholds.
   - type: custom:decluttering-card
-    template: status_text_tile
-    grid_options: {columns: 12}
+    template: status_tile
+    grid_options: {columns: 6}
     variables:
+      - entity: sensor.hp_envy_6000_series_black_cartridge
       - status_entity: sensor.printer_ink_status
-      - name: Printer Ink
+      - name: Ink black
+      - icon: mdi:printer
+  - type: custom:decluttering-card
+    template: status_tile
+    grid_options: {columns: 6}
+    variables:
+      - entity: sensor.hp_envy_6000_series_tri_color_cartridge
+      - status_entity: sensor.printer_ink_status
+      - name: Ink colour
+      - icon: mdi:printer

@@ -34,6 +34,30 @@ status_tile:
                                 'var(--disabled-text-color)') }} !important;
         }
 
+# ---- uptime_tile --------------------------------------------------------------
+# Homelab service tile: shows a 7-day uptime % (history_stats `entity`),
+# coloured green/red by the live `up_entity` (binary sensor). Tap = up/down
+# history graph of `up_entity`; hold = open the service (`url`).
+#   variables: entity, up_entity, name, icon, url
+uptime_tile:
+  card:
+    type: tile
+    entity: "[[entity]]"
+    name: "[[name]]"
+    icon: "[[icon]]"
+    tap_action:
+      action: more-info
+      entity: "[[up_entity]]"
+    hold_action:
+      action: url
+      url_path: "[[url]]"
+    card_mod:
+      style: |
+        ha-card {
+          --tile-color: {{ 'var(--success-color)' if is_state('[[up_entity]]', 'on')
+                           else 'var(--error-color)' }} !important;
+        }
+
 # ---- status_text_tile -------------------------------------------------------
 # Tile for a status sensor itself: shows its `text` attribute, coloured by its
 # state. Optional tap action (e.g. run a script).

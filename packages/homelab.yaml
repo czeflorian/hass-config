@@ -23,6 +23,11 @@ rest:
         unique_id: service_mealie_up
         device_class: connectivity
         value_template: "{{ value_json is defined and value_json.version is defined }}"
+    sensor:
+      - name: "Mealie version"
+        unique_id: service_mealie_version
+        icon: mdi:tag-outline
+        value_template: "{{ value_json.version | default(none) }}"
   - resource: https://audiobooks.homeserver.lan/healthcheck
     verify_ssl: false
     timeout: 10
@@ -32,23 +37,88 @@ rest:
         unique_id: service_audiobookshelf_up
         device_class: connectivity
         value_template: "{{ value | trim == 'OK' }}"
+  - resource: https://audiobooks.homeserver.lan/status
+    verify_ssl: false
+    timeout: 10
+    scan_interval: 3600
+    sensor:
+      - name: "Audiobookshelf version"
+        unique_id: service_audiobookshelf_version
+        icon: mdi:tag-outline
+        value_template: "{{ value_json.serverVersion | default(none) }}"
+
+# ---- Uptime over the last 7 days (History Stats, % of time "up") -----------
+# Computed from the recorder, so it only covers time since each check exists
+# and is capped by recorder retention (default 10 days ≥ 7). The tap action on
+# the dashboard opens the matching *_up / *_reachable entity's history.
+sensor:
+  - platform: history_stats
+    name: "TrueNAS uptime 7d"
+    unique_id: uptime_7d_truenas
+    entity_id: binary_sensor.truenas_up
+    state: "on"
+    type: ratio
+    start: "{{ now() - timedelta(days=7) }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: "Mealie uptime 7d"
+    unique_id: uptime_7d_mealie
+    entity_id: binary_sensor.mealie_up
+    state: "on"
+    type: ratio
+    start: "{{ now() - timedelta(days=7) }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: "Audiobookshelf uptime 7d"
+    unique_id: uptime_7d_audiobookshelf
+    entity_id: binary_sensor.audiobookshelf_up
+    state: "on"
+    type: ratio
+    start: "{{ now() - timedelta(days=7) }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: "Router uptime 7d"
+    unique_id: uptime_7d_router
+    entity_id: binary_sensor.router_reachable
+    state: "on"
+    type: ratio
+    start: "{{ now() - timedelta(days=7) }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: "Internet uptime 7d"
+    unique_id: uptime_7d_internet
+    entity_id: binary_sensor.internet_reachable
+    state: "on"
+    type: ratio
+    start: "{{ now() - timedelta(days=7) }}"
+    end: "{{ now() }}"
 
 template:
+  # TrueNAS has no HTTP check of its own: it counts as "up" while its
+  # integration delivers data.
+  - binary_sensor:
+      - name: "TrueNAS up"
+        unique_id: service_truenas_up
+        device_class: connectivity
+        state: "{{ has_value('sensor.truenas_alerts') }}"
+
   - sensor:
       - name: "Services Status"
         unique_id: services_status
         icon: mdi:server
         state: >
-          {% set down = [('Mealie', 'binary_sensor.mealie_up'),
+          {% set down = [('TrueNAS', 'binary_sensor.truenas_up'), ('Mealie', 'binary_sensor.mealie_up'),
                          ('Audiobookshelf', 'binary_sensor.audiobookshelf_up'),
-                         ('Router', 'binary_sensor.router_reachable')]
+                         ('Router', 'binary_sensor.router_reachable'),
+                         ('Internet', 'binary_sensor.internet_reachable')]
                | rejectattr(1, 'is_state', 'on') | list %}
           {{ 'poor' if down else 'good' }}
         attributes:
           text: >
-            {% set down = [('Mealie', 'binary_sensor.mealie_up'),
+            {% set down = [('TrueNAS', 'binary_sensor.truenas_up'), ('Mealie', 'binary_sensor.mealie_up'),
                            ('Audiobookshelf', 'binary_sensor.audiobookshelf_up'),
-                           ('Router', 'binary_sensor.router_reachable')]
+                           ('Router', 'binary_sensor.router_reachable'),
+                         ('Internet', 'binary_sensor.internet_reachable')]
                  | rejectattr(1, 'is_state', 'on') | map(attribute=0) | list %}
             {{ 'Down: ' ~ down | join(', ') if down else 'All services up' }}
 
@@ -70,8 +140,7 @@ template:
             {% if not has_value('sensor.truenas_alerts') %} Offline
             {% elif issues | count > 0 %} {{ issues | map(attribute='text') | join(' · ') }}
             {% else %}
-              Healthy · tank {{ states('sensor.truenas_pools_tank_usage') }} % used ·
-              {{ states('sensor.truenas_pools_tank_free') | float(0) | round(2) }} TiB free
+              Healthy · tank {{ states('sensor.truenas_pools_tank_usage') }} % used · {{ states('sensor.truenas_pools_tank_free') | float(0) | round(2) }} TiB free
             {% endif %}
 
       - name: "NAS Pool Status"

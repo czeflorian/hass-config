@@ -1,5 +1,10 @@
 # =============================================================================
-#  Homelab dashboard — NAS health, storage, disks, snapshots, service links
+#  Homelab dashboard
+#    1. Overview — every service at a glance: overall status, live health +
+#       7-day uptime per service (tap = up/down history, hold = open it),
+#       and the key numbers from all services together.
+#    2. Details — one section per service (TrueNAS, Mealie, Audiobookshelf,
+#       Network).
 #  Sensors: packages/homelab.yaml · Alerts: automations/homelab.yaml
 # =============================================================================
 
@@ -14,12 +19,125 @@ views:
     max_columns: 2
     sections:
 
-      # ---- NAS at a glance (full width = 24 grid columns) ---------------------
+      # =======================================================================
+      # 1. OVERVIEW (full width = 24 grid columns)
+      # =======================================================================
       - type: grid
         column_span: 2
         cards:
           - type: heading
-            heading: NAS
+            heading: Overview
+
+          - type: custom:decluttering-card
+            template: status_text_tile
+            grid_options: {columns: full}
+            variables:
+              - status_entity: sensor.services_status
+              - name: All services
+              - icon: mdi:heart-pulse
+
+          # Health + 7-day uptime per service
+          - type: custom:decluttering-card
+            template: uptime_tile
+            grid_options: {columns: 8}
+            variables:
+              - entity: sensor.truenas_uptime_7d
+              - up_entity: binary_sensor.truenas_up
+              - name: TrueNAS
+              - icon: mdi:nas
+              - url: https://truenas.lan
+          - type: custom:decluttering-card
+            template: uptime_tile
+            grid_options: {columns: 8}
+            variables:
+              - entity: sensor.mealie_uptime_7d
+              - up_entity: binary_sensor.mealie_up
+              - name: Mealie
+              - icon: mdi:chef-hat
+              - url: https://recipes.homeserver.lan
+          - type: custom:decluttering-card
+            template: uptime_tile
+            grid_options: {columns: 8}
+            variables:
+              - entity: sensor.audiobookshelf_uptime_7d
+              - up_entity: binary_sensor.audiobookshelf_up
+              - name: Audiobookshelf
+              - icon: mdi:headphones
+              - url: https://audiobooks.homeserver.lan
+          - type: custom:decluttering-card
+            template: uptime_tile
+            grid_options: {columns: 12}
+            variables:
+              - entity: sensor.router_uptime_7d
+              - up_entity: binary_sensor.router_reachable
+              - name: Router
+              - icon: mdi:router-wireless
+              - url: https://openwrt.lan
+          - type: custom:decluttering-card
+            template: uptime_tile
+            grid_options: {columns: 12}
+            variables:
+              - entity: sensor.internet_uptime_7d
+              - up_entity: binary_sensor.internet_reachable
+              - name: Internet
+              - icon: mdi:web
+              - url: https://openwrt.lan
+
+          # Key numbers across all services
+          - type: heading
+            heading: Key numbers
+            heading_style: subtitle
+          - type: custom:decluttering-card
+            template: status_text_tile
+            grid_options: {columns: 12}
+            variables:
+              - status_entity: sensor.nas_status
+              - name: NAS health
+              - icon: mdi:nas
+          - type: custom:decluttering-card
+            template: status_tile
+            grid_options: {columns: 6}
+            variables:
+              - entity: sensor.truenas_pools_tank_usage
+              - status_entity: sensor.nas_pool_status
+              - name: Storage used
+              - icon: mdi:database
+          - type: tile
+            entity: sensor.truenas_alerts
+            name: NAS alerts
+            icon: mdi:bell-alert-outline
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.internet_latency
+            name: Internet latency
+            icon: mdi:timer-outline
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.tp_link_archer_ax23_v1_connected_clients
+            name: Devices online
+            icon: mdi:devices
+            grid_options: {columns: 6}
+          - type: custom:decluttering-card
+            template: status_text_tile
+            grid_options: {columns: 12}
+            variables:
+              - status_entity: sensor.dinner_tonight
+              - name: Dinner tonight
+              - icon: mdi:silverware-fork-knife
+              - tap_action: url
+              - url_path: https://recipes.homeserver.lan/household/mealplan/planner/view
+
+      # =======================================================================
+      # 2. DETAILS
+      # =======================================================================
+
+      # ---- TrueNAS ------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: TrueNAS
+            tap_action: {action: url, url_path: "https://truenas.lan"}
             badges:
               - type: entity
                 entity: sensor.truenas_uptime
@@ -29,34 +147,11 @@ views:
                 entity: update.truenas
                 show_state: true
                 show_icon: true
-
-          - type: custom:decluttering-card
-            template: status_text_tile
-            grid_options: {columns: full}
-            variables:
-              - status_entity: sensor.nas_status
-              - name: TrueNAS
-              - icon: mdi:nas
-
-          - type: custom:decluttering-card
-            template: status_tile
-            grid_options: {columns: 8}
-            variables:
-              - entity: sensor.truenas_pools_tank_usage
-              - status_entity: sensor.nas_pool_status
-              - name: Pool tank used
-              - icon: mdi:database
           - type: tile
             entity: sensor.truenas_pools_tank_free
             name: Free
             icon: mdi:database-arrow-down
-            grid_options: {columns: 8}
-          - type: tile
-            entity: sensor.truenas_alerts
-            name: TrueNAS alerts
-            icon: mdi:bell-alert-outline
-            grid_options: {columns: 8}
-
+            grid_options: {columns: 6}
           - type: tile
             entity: sensor.truenas_cpu_usage
             name: CPU
@@ -72,18 +167,10 @@ views:
             name: System temp
             icon: mdi:thermometer
             grid_options: {columns: 6}
-          - type: tile
-            entity: sensor.truenas_network_enp2s0_rx
-            name: Network in
-            icon: mdi:download-network
-            grid_options: {columns: 6}
 
-      # ---- Disks + pools ------------------------------------------------------
-      - type: grid
-        column_span: 1
-        cards:
           - type: heading
             heading: Disks
+            heading_style: subtitle
           - type: custom:decluttering-card
             template: status_tile
             grid_options: {columns: 6}
@@ -104,96 +191,110 @@ views:
             entity: sensor.truenas_disks_nvme0n1
             name: nvme0 (boot)
             icon: mdi:expansion-card
+            grid_options: {columns: 6}
           - type: tile
             entity: sensor.truenas_pools_boot_pool_usage
             name: Boot pool used
             icon: mdi:database-cog
-
-          - type: heading
-            heading: Scrubs
-            heading_style: subtitle
+            grid_options: {columns: 6}
           - type: tile
             entity: sensor.truenas_pools_tank_scrub_finished
             name: tank — last scrub
             icon: mdi:broom
+            grid_options: {columns: 12}
           - type: tile
             entity: sensor.truenas_pools_boot_pool_scrub_finished
             name: boot — last scrub
             icon: mdi:broom
+            grid_options: {columns: 12}
 
-      # ---- Snapshot tasks -----------------------------------------------------
-      - type: grid
-        column_span: 1
-        cards:
           - type: heading
             heading: Snapshots
+            heading_style: subtitle
           - type: tile
             entity: sensor.truenas_snapshot_tasks_tank_flo_documents_daily
             name: flo/documents
             icon: mdi:camera-timer
+            grid_options: {columns: 8}
           - type: tile
             entity: sensor.truenas_snapshot_tasks_tank_flo_projects_daily
             name: flo/projects
             icon: mdi:camera-timer
+            grid_options: {columns: 8}
           - type: tile
             entity: sensor.truenas_snapshot_tasks_tank_flo_media
             name: flo/media
             icon: mdi:camera-timer
+            grid_options: {columns: 8}
           - type: tile
             entity: sensor.truenas_snapshot_tasks_tank_flo_derivatives_daily
             name: flo/derivatives
             icon: mdi:camera-timer
+            grid_options: {columns: 8}
           - type: tile
             entity: sensor.truenas_snapshot_tasks_tank_flo_roms
             name: flo/roms
             icon: mdi:camera-timer
+            grid_options: {columns: 8}
           - type: tile
             entity: sensor.truenas_snapshot_tasks_tank_hanni
             name: hanni
             icon: mdi:camera-timer
+            grid_options: {columns: 8}
 
-      # ---- Services + network (status tiles; tap opens the service) ---------
+      # ---- Mealie -------------------------------------------------------------
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Mealie
+            tap_action: {action: url, url_path: "https://recipes.homeserver.lan"}
+          - type: tile
+            entity: binary_sensor.mealie_up
+            name: Status
+            icon: mdi:chef-hat
+          - type: tile
+            entity: sensor.mealie_version
+            name: Version
+          - type: tile
+            entity: sensor.mealie_recipes
+            name: Recipes
+            icon: mdi:book-open-variant
+          - type: tile
+            entity: todo.mealie_shop
+            name: Shopping list
+            icon: mdi:cart-outline
+
+      # ---- Audiobookshelf -----------------------------------------------------
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Audiobookshelf
+            tap_action: {action: url, url_path: "https://audiobooks.homeserver.lan"}
+          - type: tile
+            entity: binary_sensor.audiobookshelf_up
+            name: Status
+            icon: mdi:headphones
+          - type: tile
+            entity: sensor.audiobookshelf_version
+            name: Version
+          - type: tile
+            entity: sensor.audiobookshelf_uptime_7d
+            name: Uptime (7 days)
+            icon: mdi:chart-timeline-variant
+            grid_options: {columns: full}
+            tap_action:
+              action: more-info
+              entity: binary_sensor.audiobookshelf_up
+
+      # ---- Network ------------------------------------------------------------
       - type: grid
         column_span: 2
         cards:
           - type: heading
-            heading: Services
-          - type: custom:decluttering-card
-            template: status_text_tile
-            grid_options: {columns: full}
-            variables:
-              - status_entity: sensor.services_status
-              - name: Services
-              - icon: mdi:server
-          - type: tile
-            entity: sensor.nas_status
-            name: TrueNAS
-            icon: mdi:nas
-            hide_state: true
-            grid_options: {columns: 6}
-            tap_action: {action: url, url_path: "https://truenas.lan"}
-          - type: tile
-            entity: binary_sensor.mealie_up
-            name: Mealie
-            icon: mdi:chef-hat
-            grid_options: {columns: 6}
-            tap_action: {action: url, url_path: "https://recipes.homeserver.lan"}
-          - type: tile
-            entity: binary_sensor.audiobookshelf_up
-            name: Audiobookshelf
-            icon: mdi:headphones
-            grid_options: {columns: 6}
-            tap_action: {action: url, url_path: "https://audiobooks.homeserver.lan"}
-          - type: tile
-            entity: binary_sensor.router_reachable
-            name: OpenWrt
-            icon: mdi:router-wireless
-            grid_options: {columns: 6}
+            heading: Network
             tap_action: {action: url, url_path: "https://openwrt.lan"}
-
-          - type: heading
-            heading: Router
-            heading_style: subtitle
             badges:
               - type: entity
                 entity: sensor.tp_link_archer_ax23_v1_uptime
@@ -210,9 +311,9 @@ views:
             icon: mdi:ip-network
             grid_options: {columns: 6}
           - type: tile
-            entity: sensor.tp_link_archer_ax23_v1_connected_clients
-            name: Clients
-            icon: mdi:devices
+            entity: sensor.internet_packet_loss
+            name: Packet loss
+            icon: mdi:lan-disconnect
             grid_options: {columns: 6}
           - type: tile
             entity: sensor.tp_link_archer_ax23_v1_temperature
@@ -239,22 +340,3 @@ views:
             name: Router memory
             icon: mdi:memory
             grid_options: {columns: 6}
-
-          - type: heading
-            heading: Internet
-            heading_style: subtitle
-          - type: tile
-            entity: binary_sensor.internet_reachable
-            name: Internet
-            icon: mdi:web
-            grid_options: {columns: 8}
-          - type: tile
-            entity: sensor.internet_latency
-            name: Latency
-            icon: mdi:timer-outline
-            grid_options: {columns: 8}
-          - type: tile
-            entity: sensor.internet_packet_loss
-            name: Packet loss
-            icon: mdi:lan-disconnect
-            grid_options: {columns: 8}

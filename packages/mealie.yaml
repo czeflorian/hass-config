@@ -8,12 +8,15 @@
 # =============================================================================
 
 template:
-  # Refreshes every 30 min, at startup and whenever the dinner calendar
-  # changes. Uses the meal-plan service because the calendar doesn't carry the
-  # recipe slug (needed for the link).
+  # Refreshes every 30 min, whenever the dinner calendar changes, and once the
+  # Mealie integration has loaded (its recipe counter leaving unavailable).
+  # A plain "HA started" trigger is not enough: Mealie can finish loading after
+  # startup, and the service call then fails. Uses the meal-plan service
+  # because the calendar doesn't carry the recipe slug (needed for the link).
   - triggers:
-      - trigger: homeassistant
-        event: start
+      - trigger: state
+        entity_id: sensor.mealie_recipes
+        from: [unavailable, unknown]
       - trigger: time_pattern
         minutes: /30
       - trigger: state

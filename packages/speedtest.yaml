@@ -1,0 +1,53 @@
+# =============================================================================
+#  Internet speed — from Speedtest Tracker on the homeserver
+#
+#  Speedtest Tracker (homeserver repo: ~/homeserver/compose.yml) runs the
+#  official Speedtest.net CLI hourly at :17 against pinned Vienna servers.
+#  HA only reads its latest result. (HA's own Speedtest.net integration was
+#  removed: it can't pin a server and tested against random far-away ones.)
+#
+#  Uses the app's unauthenticated legacy endpoint (values already in Mbit/s).
+#  If an update removes it, switch to /api/v1/results/latest, which needs a
+#  read-only API token (a "home-assistant" token already exists in the app).
+# =============================================================================
+
+rest:
+  - resource: https://speedtest.homeserver.lan/api/speedtest/latest
+    verify_ssl: false          # Caddy local CA
+    timeout: 15
+    scan_interval: 300
+    sensor:
+      - name: "Internet download"
+        unique_id: speedtest_tracker_download
+        icon: mdi:download
+        unit_of_measurement: "Mbit/s"
+        device_class: data_rate
+        state_class: measurement
+        value_template: "{{ value_json.data.download | float(none) }}"
+      - name: "Internet upload"
+        unique_id: speedtest_tracker_upload
+        icon: mdi:upload
+        unit_of_measurement: "Mbit/s"
+        device_class: data_rate
+        state_class: measurement
+        value_template: "{{ value_json.data.upload | float(none) }}"
+      - name: "Internet ping"
+        unique_id: speedtest_tracker_ping
+        icon: mdi:timer-outline
+        unit_of_measurement: "ms"
+        device_class: duration
+        state_class: measurement
+        value_template: "{{ value_json.data.ping | float(none) }}"
+      - name: "Speed test server"
+        unique_id: speedtest_tracker_server
+        icon: mdi:server-network
+        value_template: "{{ value_json.data.server_name | default(none) }}"
+      - name: "Last speed test"
+        unique_id: speedtest_tracker_last_test
+        icon: mdi:clock-check-outline
+        device_class: timestamp
+        value_template: "{{ value_json.data.created_at | default(none) }}"
+        json_attributes_path: "$.data"
+        json_attributes:
+          - failed
+          - url

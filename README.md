@@ -69,5 +69,9 @@ Read `DESIGN.md` before making structural changes.
     `binary_sensor.internet_reachable`.
   - Containers: HTTP health checks per service, because pinging the home
     server says nothing about the individual containers.
+  - Internet speed: Speedtest Tracker on the homeserver (in its own repo,
+    `~/homeserver/compose.yml`), hourly at :17 against pinned Vienna servers,
+    read by `packages/speedtest.yaml`. HA's own Speedtest.net and Fast.com
+    integrations were removed because their results were unreliable.
   - Router-based presence is deliberately not used. iPhones use randomized Wi-Fi
     addresses and sleep their Wi-Fi; the companion app's presence is better.

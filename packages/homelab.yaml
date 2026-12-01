@@ -52,7 +52,7 @@ rest:
 # Counts every state except a confirmed "off" as up, so HA restarts
 # (entities briefly unavailable/unknown) don't count as service downtime.
 # Computed from the recorder (retention default 10 days ≥ 7). Until 7 days
-# after monitoring began (2026-11-30 18:37) the window starts at that moment;
+# after monitoring began (2026-11-30 18:41) the window starts at that moment;
 # otherwise the time before the checks existed would count. The dashboard tap
 # action opens the matching status entity's history.
 sensor:
@@ -62,7 +62,7 @@ sensor:
     entity_id: binary_sensor.truenas_up
     state: ["on", "unavailable", "unknown"]
     type: ratio
-    start: "{{ [now() - timedelta(days=7), '2026-11-30T18:37:00+01:00' | as_datetime] | max }}"
+    start: "{{ [now() - timedelta(days=7), '2026-11-30T18:41:00+01:00' | as_datetime] | max }}"
     end: "{{ now() }}"
   - platform: history_stats
     name: "Mealie uptime 7d"
@@ -70,7 +70,7 @@ sensor:
     entity_id: binary_sensor.mealie_online
     state: ["on", "unavailable", "unknown"]
     type: ratio
-    start: "{{ [now() - timedelta(days=7), '2026-11-30T18:37:00+01:00' | as_datetime] | max }}"
+    start: "{{ [now() - timedelta(days=7), '2026-11-30T18:41:00+01:00' | as_datetime] | max }}"
     end: "{{ now() }}"
   - platform: history_stats
     name: "Audiobookshelf uptime 7d"
@@ -78,7 +78,7 @@ sensor:
     entity_id: binary_sensor.audiobookshelf_online
     state: ["on", "unavailable", "unknown"]
     type: ratio
-    start: "{{ [now() - timedelta(days=7), '2026-11-30T18:37:00+01:00' | as_datetime] | max }}"
+    start: "{{ [now() - timedelta(days=7), '2026-11-30T18:41:00+01:00' | as_datetime] | max }}"
     end: "{{ now() }}"
   - platform: history_stats
     name: "Router uptime 7d"
@@ -86,7 +86,7 @@ sensor:
     entity_id: binary_sensor.router_reachable
     state: ["on", "unavailable", "unknown"]
     type: ratio
-    start: "{{ [now() - timedelta(days=7), '2026-11-30T18:37:00+01:00' | as_datetime] | max }}"
+    start: "{{ [now() - timedelta(days=7), '2026-11-30T18:41:00+01:00' | as_datetime] | max }}"
     end: "{{ now() }}"
   - platform: history_stats
     name: "Internet uptime 7d"
@@ -94,7 +94,7 @@ sensor:
     entity_id: binary_sensor.internet_reachable
     state: ["on", "unavailable", "unknown"]
     type: ratio
-    start: "{{ [now() - timedelta(days=7), '2026-11-30T18:37:00+01:00' | as_datetime] | max }}"
+    start: "{{ [now() - timedelta(days=7), '2026-11-30T18:41:00+01:00' | as_datetime] | max }}"
     end: "{{ now() }}"
 
 template:

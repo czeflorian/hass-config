@@ -121,14 +121,13 @@
         data:
           url: https://openwrt.lan/cgi-bin/luci/admin/status/overview
 
-# Internet speed test every 4 hours (polling is disabled on the Speedtest
+# Internet speed test every hour at :17 (polling is disabled on the Speedtest
 # integration so tests only run on this schedule; each test briefly saturates
-# the line).
+# the line and uses ~50–60 MB at current speeds).
 - id: speedtest_schedule
   alias: "Homelab — scheduled speed test"
   triggers:
     - trigger: time_pattern
-      hours: "/4"
       minutes: 17
   actions:
     - action: homeassistant.update_entity

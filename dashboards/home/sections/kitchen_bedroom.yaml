@@ -46,12 +46,6 @@ cards:
         entity: sensor.dinner_tonight
         state: idle
 
-  # ---- Shopping list (Mealie) ----
-  - type: todo-list
-    entity: todo.mealie_shop
-    title: Shopping list
-    hide_completed: true
-
   # ---- Bedroom (group only) ----
   - type: heading
     heading: Bedroom

@@ -51,10 +51,11 @@ Read `DESIGN.md` before making structural changes.
     double press runs `script.movie_mode_revert`.
 - **Light groups**: Bedroom / Living Room / Kitchen Lights and Bedroom All are
   UI group helpers.
-- **ALPSTUGA clock**: the Matter Server app (≥ 9.1, `time_sync: auto`) is
-  supposed to push the time natively, but ALPSTUGA firmware 1.0.26 has been
-  reported to reject it. The custom `matter_time_sync` integration stays
-  installed until the clocks are confirmed to stay correct without it.
+- **ALPSTUGA clock**: relies on the Matter Server app's native time sync
+  (≥ 9.1, `time_sync: auto`). The custom `matter_time_sync` integration was
+  removed on 2026-12-04 to test this. ALPSTUGA firmware 1.0.26 has been
+  reported to reject native sync, so if the clocks drift, reinstall it from the
+  Marketplace.
 - **Frontend cards**: decluttering-card and card-mod come from Settings →
   Marketplace (formerly HACS).
 - **Homelab** (`packages/homelab.yaml`, `automations/homelab.yaml`, Homelab

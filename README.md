@@ -65,6 +65,9 @@ Read `DESIGN.md` before making structural changes.
     FaserF/ha-openwrt, logged in as the read-only rpcd user `homeassistant`.
     Its permission file and setup script are in `openwrt/`; re-run the script
     after a factory reset.
+  - LED night mode: `openwrt/leds-night.sh` switches the LEDs off from 22:00 to
+    07:00. It's installed as `/usr/bin/leds-night` on the router (crontab,
+    rc.local, kept across sysupgrade) and in the homeserver repo for the Pi.
   - Ping checks (UI): `binary_sensor.router_reachable` and
     `binary_sensor.internet_reachable`.
   - Containers: HTTP health checks per service, because pinging the home

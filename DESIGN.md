@@ -75,6 +75,12 @@ classic variables. Never pin individual `ha-color-fill-*`, `wa-*`, `mdc-*` or
 - **AC night routine:** `input_boolean.ac_night_active` is set by
   `script.goodnight_ac` and cleared by the morning-off automation, which only
   runs while it is on.
+- **Lighting:** Adaptive Lighting owns brightness and colour by default. To
+  override it, turn a light on with explicit brightness or colour; AL then
+  treats it as manually controlled until it's switched off. To hand control
+  back, call `adaptive_lighting.set_manual_control` (false) and
+  `adaptive_lighting.apply`, as `movie_mode_revert` does. Never hard-code
+  "normal" light values.
 - **AC safety:** `binary_sensor.ac_running` (climate mode OR plug power) is
   the single source of truth. The left living-room blind never moves while it
   is on, because the coolant hose runs through that window.

@@ -52,6 +52,14 @@ Read `DESIGN.md` before making structural changes.
   - Living-room dual button: button 1 toggles `light.living_room_lights`
     (instant press). Button 2: a single press runs `script.movie_mode`, a
     double press runs `script.movie_mode_revert`.
+- **Adaptive Lighting** (Marketplace, basnijholt/adaptive-lighting):
+  circadian brightness and colour for all 12 individual bulbs, set up in the UI
+  (instance "Home", `switch.adaptive_lighting_home`). Range 25–100 % and
+  2200–4500 K. "Adapt only on bare turn-on" is on: plain switch-ons (Bilresa
+  bindings, dashboard, groups) get circadian values, while switch-ons with
+  explicit values (movie mode) keep them and mark the light as manually
+  controlled until it's switched off. `script.movie_mode_revert` clears that
+  mark and applies the circadian values.
 - **Light groups**: Bedroom / Living Room / Kitchen Lights and Bedroom All are
   UI group helpers.
 - **ALPSTUGA clock**: relies on the Matter Server app's native time sync

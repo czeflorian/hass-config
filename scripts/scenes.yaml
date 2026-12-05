@@ -3,7 +3,9 @@
 # press → movie_mode_revert), see automations/remote_bilresa.yaml.
 #
 #   Dark out:  living room as dim + warm as it goes, floor lamp 50 % warm,
-#              kitchen + dining table off.
+#              kitchen + dining table off. (Explicit values → Adaptive
+#              Lighting marks these lights as manually controlled and leaves
+#              them alone until movie_mode_revert or until they're switched off.)
 #   Light out: living-room blinds close (left one stays put while the AC runs —
 #              coolant hose), all living room, kitchen + dining table lights off.
 movie_mode:
@@ -65,19 +67,31 @@ movie_mode:
           data:
             transition: 2
 
-# Back to normal living-room light. Kitchen is deliberately left off —
-# revert means "back to the couch, lights up", not "go to the kitchen".
+# Back to normal living-room light, i.e. Adaptive Lighting's circadian
+# brightness/colour for the current time. Movie mode's explicit values mark
+# these lights as "manually controlled" in Adaptive Lighting (which then stops
+# adapting them), so the mark is cleared first and the current target applied.
+# Kitchen is deliberately left off — revert means "back to the couch, lights
+# up", not "go to the kitchen".
 movie_mode_revert:
   alias: Movie Mode — revert
   mode: single
   icon: mdi:movie-off
+  variables:
+    lights:
+      - light.living_room_1
+      - light.living_room_2
+      - light.living_room_3
+      - light.floor_lamp
   sequence:
-    - action: light.turn_on
-      target:
-        entity_id:
-          - light.living_room_lights
-          - light.floor_lamp
+    - action: adaptive_lighting.set_manual_control
       data:
-        brightness_pct: 100
-        color_temp_kelvin: 3000
+        entity_id: switch.adaptive_lighting_home
+        lights: "{{ lights }}"
+        manual_control: false
+    - action: adaptive_lighting.apply
+      data:
+        entity_id: switch.adaptive_lighting_home
+        lights: "{{ lights }}"
+        turn_on_lights: true
         transition: 2

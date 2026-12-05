@@ -59,7 +59,9 @@ Read `DESIGN.md` before making structural changes.
   bindings, dashboard, groups) get circadian values, while switch-ons with
   explicit values (movie mode) keep them and mark the light as manually
   controlled until it's switched off. `script.movie_mode_revert` clears that
-  mark and applies the circadian values.
+  mark and applies the circadian values. **After changing its options, restart
+  HA.** On 2026-12-05 the old instance kept running beside the new one, and the
+  two targets alternated every 90 s; a reload didn't stop it.
 - **Light groups**: Bedroom / Living Room / Kitchen Lights and Bedroom All are
   UI group helpers.
 - **ALPSTUGA clock**: relies on the Matter Server app's native time sync

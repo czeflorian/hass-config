@@ -55,7 +55,7 @@ Read `DESIGN.md` before making structural changes.
 - **Adaptive Lighting** (Marketplace, basnijholt/adaptive-lighting):
   circadian brightness and colour for all 12 individual bulbs, set up in the UI
   (instance "Home", `switch.adaptive_lighting_home`). Range 25–100 % and
-  2200–4500 K. "Adapt only on bare turn-on" is on: plain switch-ons (Bilresa
+  2200–3000 K. "Adapt only on bare turn-on" is on: plain switch-ons (Bilresa
   bindings, dashboard, groups) get circadian values, while switch-ons with
   explicit values (movie mode) keep them and mark the light as manually
   controlled until it's switched off. `script.movie_mode_revert` clears that

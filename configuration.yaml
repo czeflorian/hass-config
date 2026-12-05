@@ -18,11 +18,11 @@ scene: !include scenes.yaml
 lovelace:
   resource_mode: yaml
   resources:
-    # Installed via Settings → Marketplace (formerly HACS); /hacsfiles/ paths
-    # are still served.
-    - url: /hacsfiles/decluttering-card/decluttering-card.js
+    # Installed via Settings → Marketplace (formerly HACS), served from
+    # /local/community/ (the old /hacsfiles/ path is legacy).
+    - url: /local/community/decluttering-card/decluttering-card.js
       type: module
-    - url: /hacsfiles/lovelace-card-mod/card-mod.js
+    - url: /local/community/lovelace-card-mod/card-mod.js
       type: module
   dashboards:
     lovelace-home:

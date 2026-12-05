@@ -1,0 +1,50 @@
+# ---- Air quality — CO2 airing reminders ---------------------------------------
+# Uses the *_co2_status sensors (packages/status_sensors.yaml, thresholds in
+# custom_templates/status.jinja: poor ≥ 1200 ppm, good < 800 ppm).
+# One notification slot per room (tag: co2-<room>): sent after 10 min in
+# "poor", cleared once the room is back to "good". Between 22:00 and 07:00 the
+# notification is passive, so a stuffy bedroom doesn't wake anyone.
+
+- id: co2_airing_reminder
+  alias: "Air quality — CO2 airing reminder"
+  mode: queued
+  triggers:
+    - trigger: state
+      entity_id:
+        - sensor.living_room_co2_status
+        - sensor.bedroom_co2_status
+      to: poor
+      for: "00:10:00"
+      id: poor
+    - trigger: state
+      entity_id:
+        - sensor.living_room_co2_status
+        - sensor.bedroom_co2_status
+      to: good
+      id: good
+  variables:
+    room: >
+      {{ {'sensor.living_room_co2_status': 'living_room',
+          'sensor.bedroom_co2_status': 'bedroom'}[trigger.entity_id] }}
+    room_name: "{{ room | replace('_', ' ') | capitalize }}"
+    ppm: "{{ states('sensor.alpstuga_' ~ room ~ '_carbon_dioxide') }}"
+  actions:
+    - if:
+        - condition: trigger
+          id: good
+      then:
+        - action: notify.mobile_app_florians_iphone
+          data:
+            message: clear_notification
+            data:
+              tag: "co2-{{ room }}"
+      else:
+        - action: notify.mobile_app_florians_iphone
+          data:
+            title: "🪟 Air out the {{ room_name | lower }}"
+            message: "{{ room_name }} CO₂ is at {{ ppm }} ppm."
+            data:
+              tag: "co2-{{ room }}"
+              push:
+                interruption-level: >
+                  {{ 'passive' if now().hour >= 22 or now().hour < 7 else 'active' }}

@@ -59,16 +59,24 @@
   actions:
     - action: script.resume_auto_blinds
 
-# Re-evaluates when sun/wind changes (all rooms) or when a room's override is
-# cleared (that room only). Rooms with an active override are skipped.
+# Acts on the per-room decision sensors (binary_sensor.shade_*_wanted,
+# packages/blinds_climate.yaml). A room is re-evaluated when its decision
+# changes, when its override is cleared, or (living room) when the AC stops:
+# then only the left blind, which was held still, is closed if shading is
+# wanted. Wind clearing re-evaluates every room.
+# Rooms with an active override are skipped.
 - id: blinds_shading
   alias: "Blinds — shading"
   mode: queued
   max_exceeded: silent
   triggers:
+    # not_from: an HA restart (unknown → on/off) shouldn't resend RF commands.
     - trigger: state
-      entity_id: binary_sensor.radiation_high
+      entity_id:
+        - binary_sensor.shade_living_room_wanted
+        - binary_sensor.shade_bedroom_wanted
       to: ["on", "off"]
+      not_from: [unknown, unavailable]
     - trigger: state
       entity_id: binary_sensor.wind_unsafe
       to: "off"
@@ -77,22 +85,31 @@
         - input_boolean.shades_manual_override_living_room
         - input_boolean.shades_manual_override_bedroom
       to: "off"
+    - trigger: state
+      entity_id: binary_sensor.ac_running
+      to: "off"
+      not_from: [unknown, unavailable]
   conditions:
     - condition: state
       entity_id: binary_sensor.wind_unsafe
       state: "off"
   actions:
     - variables:
-        sunny: "{{ is_state('binary_sensor.radiation_high', 'on') }}"
-        outside: "{{ states('sensor.wien_donaufeld_temperature') | float(0) }}"
         rooms:
           - override: input_boolean.shades_manual_override_living_room
-            inside: sensor.alpstuga_living_room_temperature
+            wanted: binary_sensor.shade_living_room_wanted
+            triggered_by:
+              - binary_sensor.shade_living_room_wanted
+              - input_boolean.shades_manual_override_living_room
+              - binary_sensor.ac_running
             covers: >
               {{ ['cover.living_room_right'] if is_state('binary_sensor.ac_running', 'on')
                  else ['cover.living_room_left', 'cover.living_room_right'] }}
           - override: input_boolean.shades_manual_override_bedroom
-            inside: sensor.alpstuga_bedroom_temperature
+            wanted: binary_sensor.shade_bedroom_wanted
+            triggered_by:
+              - binary_sensor.shade_bedroom_wanted
+              - input_boolean.shades_manual_override_bedroom
             covers: [cover.bedroom]
     - variables:
         # Flat list of {entity, action} for every cover we should command now.
@@ -100,11 +117,14 @@
           {% set ns = namespace(out=[]) %}
           {% for r in rooms
                if is_state(r.override, 'off')
-               and (not trigger.entity_id.startswith('input_boolean.')
-                    or trigger.entity_id == r.override) %}
-            {% set inside = states(r.inside) | float(99) %}
-            {% set close = sunny and (outside > inside or outside > 23) %}
-            {% for c in r.covers %}
+               and (trigger.entity_id == 'binary_sensor.wind_unsafe'
+                    or trigger.entity_id in r.triggered_by) %}
+            {% set close = is_state(r.wanted, 'on') %}
+            {# AC just stopped: only catch the left blind up to "shaded". Never
+               open anything here, or movie mode's closed blinds would reopen. #}
+            {% set covers = (['cover.living_room_left'] if close else [])
+                 if trigger.entity_id == 'binary_sensor.ac_running' else r.covers %}
+            {% for c in covers %}
               {% set ns.out = ns.out + [{'entity': c,
                    'action': 'cover.close_cover' if close else 'cover.open_cover'}] %}
             {% endfor %}

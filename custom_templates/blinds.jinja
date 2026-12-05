@@ -1,0 +1,15 @@
+{#- Shading decision shared by the binary_sensor.shade_*_wanted sensors
+    (packages/blinds_climate.yaml). Returns "true" or "false".
+    current: the sensor's own state (this.state). While it is "on", both
+    temperature tests get 1 °C of slack, so it only turns off once outside is
+    clearly cooler than inside and clearly below 23 °C (or the sun is gone).
+    Usage: {% from 'blinds.jinja' import shade_wanted %}
+           {{ shade_wanted('sensor.alpstuga_bedroom_temperature', this.state) }} -#}
+
+{% macro shade_wanted(inside_entity, current) -%}
+  {%- set sunny = is_state('binary_sensor.radiation_high', 'on') -%}
+  {%- set inside = states(inside_entity) | float(99) -%}
+  {%- set outside = states('sensor.wien_donaufeld_temperature') | float(0) -%}
+  {%- set slack = 1 if current == 'on' else 0 -%}
+  {{- (sunny and (outside > inside - slack or outside > 23 - slack)) | lower -}}
+{%- endmacro %}

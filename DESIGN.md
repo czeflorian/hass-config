@@ -59,6 +59,22 @@ classic variables. Never pin individual `ha-color-fill-*`, `wa-*`, `mdc-*` or
   commands, so no "automation is moving" flags or context tricks are needed.
 - **One RF transmitter:** all blind commands come from a single automation or
   script, 1 s apart, never from several automations racing each other.
+- **Shading decisions are sensors:** `binary_sensor.shade_<room>_wanted`
+  (macro in `custom_templates/blinds.jinja`) decides per room; the shading
+  automation only acts on its changes. That way any input (radiation, inside
+  or outside temperature) re-evaluates the decision, not just a radiation
+  flip. Shading never re-opens blinds when the AC stops; it only closes the
+  left one if shading is wanted, so movie mode's closed blinds stay put.
+- **Notifications:** one slot per topic via `tag` (`nas`, `washer`,
+  `co2-<room>`, `away`, …), replaced on change and cleared with
+  `clear_notification` when the condition resolves. Everything goes to
+  `notify.mobile_app_florians_iphone` for now.
+- **Away:** `zone.home` reaching 0 (companion-app presence) switches lights
+  off. The AC is never switched off automatically; the notification offers a
+  button instead.
+- **AC night routine:** `input_boolean.ac_night_active` is set by
+  `script.goodnight_ac` and cleared by the morning-off automation, which only
+  runs while it is on.
 - **AC safety:** `binary_sensor.ac_running` (climate mode OR plug power) is
   the single source of truth. The left living-room blind never moves while it
   is on, because the coolant hose runs through that window.
@@ -68,6 +84,11 @@ classic variables. Never pin individual `ha-color-fill-*`, `wa-*`, `mdc-*` or
   `ikea_bilresa.*` triggers rather than raw event-entity state triggers.
 
 ## Things on the radar
+
+- After 2026-12-07 18:41 the `max(...)` start in the `history_stats` uptime
+  sensors (`packages/homelab.yaml`) is always `now() - 7 days`; simplify it.
+- Add Hanni's phone as a notification target (washer, CO2, away).
+- Trigger for `script.goodnight_ac` (e.g. a free BILRESA wheel channel).
 
 - Mobile layout check of the native-tile dashboards.
 - The core Matter MultiPressOngoing fix

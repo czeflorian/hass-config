@@ -18,6 +18,8 @@ same-model replacement take over without re-pairing.
 ```
 configuration.yaml        entry point
 automations/              YAML automations (read-only in the UI)
+  air_quality.yaml        CO2 airing reminders
+  presence.yaml           everyone away → lights off, AC-off button
 automations.yaml          automations created in the UI editor
 scripts/scenes.yaml       movie mode + revert
 packages/                 one file per feature: helpers, template sensors, scripts
@@ -26,6 +28,7 @@ packages/                 one file per feature: helpers, template sensors, scrip
   status_sensors.yaml     air quality / printer / lights-on status sensors
   washing_machine.yaml    washing machine status sensors
 custom_templates/         Jinja macros shared by template sensors
+                          (status.jinja: thresholds, blinds.jinja: shading)
 themes/misty_forest.yaml  theme
 dashboards/               YAML-mode dashboards (home, climate, laundry, lights)
 ```

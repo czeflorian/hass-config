@@ -18,3 +18,48 @@
         entity_id: select.waschemasche_state
       data:
         option: "device_state_paused"
+
+# ---- Washing machine — done / unload reminder --------------------------------
+# One notification slot (tag: washer): "done" when the machine reaches
+# washer_substate_remove_laundry, a reminder if it is still waiting after
+# 30 min, and the notification is cleared once the laundry is out (sub-state
+# leaves remove_laundry).
+- id: washing_machine_done_notify
+  alias: "Washing Machine — done / unload reminder"
+  mode: queued
+  triggers:
+    - trigger: state
+      entity_id: sensor.waschemasche_sub_state
+      to: washer_substate_remove_laundry
+      id: done
+    - trigger: state
+      entity_id: sensor.waschemasche_sub_state
+      to: washer_substate_remove_laundry
+      for: "00:30:00"
+      id: reminder
+    - trigger: state
+      entity_id: sensor.waschemasche_sub_state
+      from: washer_substate_remove_laundry
+      not_to: [unknown, unavailable]
+      id: unloaded
+  actions:
+    - if:
+        - condition: trigger
+          id: unloaded
+      then:
+        - action: notify.mobile_app_florians_iphone
+          data:
+            message: clear_notification
+            data:
+              tag: washer
+      else:
+        - action: notify.mobile_app_florians_iphone
+          data:
+            title: "{{ '🧺 Laundry is done' if trigger.id == 'done' else '🧺 Laundry still waiting' }}"
+            message: >
+              {% set prog = state_translated('sensor.waschemasche_programme') %}
+              {{ prog ~ ' finished — please unload.' if trigger.id == 'done'
+                 else prog ~ ' has been sitting for 30 minutes.' }}
+            data:
+              tag: washer
+              url: /lovelace-laundry/laundry

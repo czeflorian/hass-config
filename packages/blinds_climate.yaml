@@ -29,8 +29,31 @@ input_boolean:
     name: Bedroom shades — manual override
     icon: mdi:hand-back-right
 
-# ---- Dashboard status sensors -----------------------------------------------
 template:
+  # ---- Per-room shading decision ----------------------------------------------
+  # On when the room should be shaded: strong sun AND (warmer outside than
+  # inside, or > 23 °C outside). These are sensors, not automation maths, so
+  # the decision re-evaluates whenever any input changes (e.g. the afternoon
+  # warming past 23 °C while radiation was already high), not only when
+  # radiation flips. automations/blinds_climate.yaml acts on their changes.
+  # 1 °C hysteresis on the temperature tests stops the blinds bouncing when
+  # outside ≈ inside. A missing inside reading counts as 99 °C and a missing
+  # outside one as 0 °C, so missing data means "don't shade".
+  - binary_sensor:
+      - name: "Shade Living Room Wanted"
+        unique_id: shade_living_room_wanted
+        icon: mdi:blinds
+        state: >
+          {% from 'blinds.jinja' import shade_wanted %}
+          {{ shade_wanted('sensor.alpstuga_living_room_temperature', this.state) }}
+      - name: "Shade Bedroom Wanted"
+        unique_id: shade_bedroom_wanted
+        icon: mdi:blinds
+        state: >
+          {% from 'blinds.jinja' import shade_wanted %}
+          {{ shade_wanted('sensor.alpstuga_bedroom_temperature', this.state) }}
+
+  # ---- Dashboard status sensors -----------------------------------------------
   - sensor:
       - name: "Wind Status"
         unique_id: wind_status

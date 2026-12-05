@@ -1,0 +1,58 @@
+# ---- Presence — everyone away -------------------------------------------------
+# zone.home's state is the number of people (person.flo, person.hanni) at
+# home, from the companion apps. Router presence is deliberately not used
+# (see README).
+#
+# 10 min after the last person leaves: switch every light off. The AC is NOT
+# switched off automatically (pre-cooling while away can be intended); if it
+# is running, the notification offers a "Turn AC off" button instead.
+
+- id: presence_everyone_away
+  alias: "Presence — everyone away"
+  triggers:
+    - trigger: state
+      entity_id: zone.home
+      to: "0"
+      for: "00:10:00"
+  variables:
+    lights_on: >
+      {{ states.light | rejectattr('attributes.entity_id', 'defined')
+         | selectattr('state', 'eq', 'on') | map(attribute='name') | list }}
+    ac_on: "{{ is_state('binary_sensor.ac_running', 'on') }}"
+  actions:
+    - if:
+        - condition: template
+          value_template: "{{ lights_on | count > 0 }}"
+      then:
+        - action: light.turn_off
+          target:
+            entity_id: all
+    - condition: template
+      value_template: "{{ lights_on | count > 0 or ac_on }}"
+    - action: notify.mobile_app_florians_iphone
+      data:
+        title: "🏠 Everyone's out"
+        message: >
+          {% set parts = [] %}
+          {% if lights_on | count > 0 %}
+            {% set parts = parts + ['Turned off: ' ~ lights_on | join(', ') ~ '.'] %}
+          {% endif %}
+          {% if ac_on %}{% set parts = parts + ['The AC is still running.'] %}{% endif %}
+          {{ parts | join(' ') }}
+        data:
+          tag: away
+          actions: >
+            {{ [{'action': 'AWAY_AC_OFF', 'title': 'Turn AC off', 'destructive': true}]
+               if ac_on else [] }}
+
+- id: presence_away_ac_off_action
+  alias: "Presence — 'Turn AC off' button"
+  triggers:
+    - trigger: event
+      event_type: mobile_app_notification_action
+      event_data:
+        action: AWAY_AC_OFF
+  actions:
+    - action: climate.set_hvac_mode
+      target: {entity_id: climate.living_room_klima}
+      data: {hvac_mode: "off"}

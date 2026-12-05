@@ -4,13 +4,21 @@
 #          input_datetime.ac_night_off_time
 # No button trigger currently — script.goodnight_ac is manual-only (UI/dashboard).
 
-# Morning off — shut down AC and restore silent-mode switch to default off
+# Morning off — shut down AC and restore silent-mode switch to default off.
+# Only after a night started by script.goodnight_ac (input_boolean.ac_night_active),
+# so daytime AC use isn't cut off at the night off time.
 - id: ac_night_morning_off
   alias: "AC night — morning off"
   triggers:
     - trigger: time
       at: input_datetime.ac_night_off_time
+  conditions:
+    - condition: state
+      entity_id: input_boolean.ac_night_active
+      state: "on"
   actions:
+    - action: input_boolean.turn_off
+      target: {entity_id: input_boolean.ac_night_active}
     - action: climate.set_hvac_mode
       target: {entity_id: climate.living_room_klima}
       data: {hvac_mode: "off"}

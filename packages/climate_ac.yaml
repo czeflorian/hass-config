@@ -19,6 +19,14 @@ input_number:
     unit_of_measurement: "°C"
     icon: mdi:thermometer
 
+# On while a night started by script.goodnight_ac is in progress. The morning
+# off automation only acts when it is on (and clears it), so an AC switched on
+# during the day isn't shut off at the night off time.
+input_boolean:
+  ac_night_active:
+    name: AC night routine active
+    icon: mdi:power-sleep
+
 input_datetime:
   ac_night_off_time:
     name: AC night off time
@@ -75,6 +83,8 @@ script:
     icon: mdi:power-sleep
     mode: restart
     sequence:
+      - action: input_boolean.turn_on
+        target: {entity_id: input_boolean.ac_night_active}
       # Phase 1 — pull down (awake; louder/faster fan is fine)
       - action: climate.set_hvac_mode
         target: {entity_id: climate.living_room_klima}
